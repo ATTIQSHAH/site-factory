@@ -16,6 +16,15 @@ class MenuPresentationTests(unittest.TestCase):
         self.assertIn("public menu", result["menu_display_note"])
         self.assertNotIn("illustrative", result["menu_display_note"].lower())
 
+    def test_verified_menu_without_prices_does_not_claim_prices_were_found(self):
+        result = artdir.menu_presentation([
+            {"name": "Espresso", "price": "", "is_illustrative": False},
+            {"name": "Cappuccino", "price": "", "is_illustrative": False},
+        ])
+        self.assertEqual(result["menu_provenance"], "verified")
+        self.assertIn("Menu items were found", result["menu_display_note"])
+        self.assertNotIn("listed prices were found", result["menu_display_note"])
+
     def test_sample_menu_note_is_clear_and_customer_facing(self):
         result = artdir.menu_presentation([
             {"name": "Flat White", "price": "", "is_illustrative": True},
