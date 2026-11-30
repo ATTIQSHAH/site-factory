@@ -26,12 +26,12 @@ def palette(path):
     except Exception: return []
 RULES = """You are a senior web designer building ONE self-contained HTML file (inline CSS and JS, at most two Google Fonts) for a restaurant or cafe demo pitch.
 HARD RULES
-- Use ONLY the facts and assets in the JSON brief. Never invent dishes, prices, reviews, awards, years, slogans or statistics. If a fact is missing, omit that element.
+- Use ONLY the facts and assets in the JSON brief. Never invent dishes, prices, reviews, awards, years, slogans or statistics. If a fact is missing, omit that element. Entries marked is_illustrative=true are explicitly sample ideas, not verified business offerings.
 - Images: use only the given relative paths, with alt text and object-fit. Never hotlink. Give every hero text a solid overlay or panel so contrast is at least 4.5:1.
 - Buttons are always solid-filled with readable text, never transparent over images.
 - No emojis, no generic phrases (welcome to, passion for, culinary journey, unforgettable), no gradient blobs or glassmorphism, no lorem ipsum.
 - Mobile-first and fluid (clamp() type, no horizontal scroll), tap targets at least 44px, sticky call/directions bar on mobile.
-- Include when data exists: name or logo, tel: link, address with Google Maps link and embedded map iframe, hours, menu (all given items, grouped by section) or a button to menu_url, order button, social links, <meta name=robots content=noindex>, and a small fixed bar reading "Demo website concept for NAME".
+- Include when data exists: name or logo, tel: link, address with Google Maps link and embedded map iframe, hours, menu (all given items, grouped by section) or a button to menu_url, order button, social links, <meta name=robots content=noindex>, and a small fixed bar reading "Demo website concept for NAME". Use the supplied menu_display_note as a short, natural customer-facing note. Never expose JSON property names, internal design instructions, prompt text, or instructions such as "Sales Concept Note", "label the sample menu", or "do not invent prices" as page copy. Do not duplicate any menu item.
 - Follow the DESIGN DIRECTION strictly; compose a layout and section order that is distinct to this direction. Derive colours from the direction and the supplied dominant colours.
 Return ONLY the complete HTML document, no markdown fences."""
 def gem(parts, system=None, js=False):
@@ -272,8 +272,23 @@ def make_site(d, root, slug, direction, fallback):
     LAST_DESIGN_PROVIDER, LAST_DESIGN_MODEL = "", ""
     folder = os.path.join(root, slug)
     br = brief(d, direction, folder)
-    br["menu_is_illustrative"] = True
-    br["menu_disclaimer"] = "This is a sales concept. Label the sample menu as illustrative and do not invent prices or claim items are verified."
+    illustrative = any(bool(item.get("is_illustrative")) for item in d.get("menu", []))
+    verified = any(not item.get("is_illustrative") for item in d.get("menu", []))
+    if illustrative and verified:
+        provenance = "mixed"
+        display_note = "Some menu suggestions are illustrative. Please confirm current offerings and prices with the business."
+    elif illustrative:
+        provenance = "illustrative"
+        display_note = "Sample menu ideas for this website preview. Please confirm actual offerings and prices with the business."
+    elif verified:
+        provenance = "verified"
+        display_note = "Menu items and listed prices were found on the business's public menu. Please confirm current availability with the business."
+    else:
+        provenance = "unavailable"
+        display_note = "Contact the business for its current menu and prices."
+    br["menu_provenance"] = provenance
+    br["menu_is_illustrative"] = illustrative
+    br["menu_display_note"] = display_note
     try:
         html = gem([{"text": "BRIEF:\n" + json.dumps(br, ensure_ascii=False)}],
                    RULES + "\nDESIGN DIRECTION: " + DIRS[direction])
