@@ -95,4 +95,4 @@ def assess_html(document, business_name="", phone="", require_noindex=True):
     score=max(0,min(100,score)); passed=score>=90 and not blocking
     return {"score":score,"passed":passed,"status":"ready" if passed else "needs_review",
             "issues":issues,"blocking_issues":blocking,"menu_item_count":len(cards),
-            "has_menu_path":len(cards)>=5,"menu_is_illustrative":labelled}
+            "has_menu_path":len(cards)>=5,"menu_provenance_disclosed":labelled}
