@@ -1,40 +1,48 @@
 # Site Factory demo readiness and release policy
 
 ## Product purpose
-Site Factory generates polished, branded, niche-appropriate **sales-pitch concept websites** for prospective restaurants, cafes, coffee shops, bakeries, and fast-food businesses. These are previews to help win approval, not operational websites. After a prospect approves, the user will confirm business facts and implement operational features manually.
 
-## Content integrity
-- Analyze the prospect's public website for business name, niche, logo, brand colours, imagery, visual identity, and readily available factual details.
-- Select an appropriate handcrafted template from the template catalogue.
-- Exact menu extraction, menu URLs, prices, opening hours, street addresses, ordering links, booking systems, and payment integrations are not prerequisites for generation or review.
-- Generate a deterministic, niche-appropriate sample menu without unnecessary AI calls.
-- Every sample menu must be visibly labelled as illustrative concept content and state that actual offerings and prices must be confirmed with the business.
-- Never present sample items, prices, hours, awards, dietary claims, or business facts as verified.
-- Only render contact details, social links, addresses, and hours when supplied by the lead or supported by first-party website evidence.
-- Preserve the prospect's logo appearance, ensure suitable contrast, and use high-quality relevant photography.
+Site Factory generates branded, temporary client-pitch websites for restaurants, cafes, coffee shops, bakeries and fast-food businesses. Each is a sales preview, not a live operational replacement. The output should feel like a coherent, well-designed website for the actual business, not a generic placeholder.
 
-## Quality gate
+## Business identity and content
+
+- Use the business name, niche, logo, first-party photographs, brand cues, contact information, social links, address and opening hours when supplied by the CSV or verified on the business's public website.
+- Use a niche-appropriate handcrafted template from the catalogue of 50 templates.
+- Extract real menu items and prices from first-party HTML, linked menu/order pages, JSON-LD product data, rendered Square Online storefronts and text-based PDF menus.
+- Preserve a direct link to the original menu when it is available.
+- Do not invent menu prices, product claims, opening hours, street addresses, awards, dietary claims or operational features.
+- If fewer than five menu items can be verified, add a small number of clearly labelled illustrative suggestions to complete the visual menu layout. Do not give illustrative suggestions prices.
+- If menu content cannot be read from an image-only menu or protected website, link to the original menu and clearly disclose the limitation.
+
+## Conversion and visual quality
+
+A demo should provide a clear reason to contact or visit the business. Where source facts allow, include a prominent menu/order action, click-to-call, directions, contact or social action. Do not render empty or broken CTA links.
+
 A demo passes only when:
-- Prospect identity and niche-appropriate template are correct.
-- Title, useful meta description, primary heading, and readable copy are present.
-- At least five sample menu items and a visible illustrative-content disclaimer are present.
-- Visual hierarchy, brand treatment, typography, spacing, and imagery are polished.
-- Mobile and desktop checks pass for overflow, broken images, JavaScript errors, repeated images, empty hero copy, and broken navigation anchors.
-- Desktop menu layout is usable; mobile and desktop screenshots exist.
-- Automated visual review passes. Unavailable/quota-failed visual review is not a pass.
-- Deployment is separately verified before claiming a live URL.
+- The page title and H1 match the target business.
+- Meta description, readable business-specific content and mobile viewport are present.
+- At least five menu cards are visible, with provenance disclosed as verified, mixed or illustrative.
+- No duplicated menu items, suspicious repeated prices, unresolved placeholders or broken internal anchors appear.
+- Relevant image assets exist, load correctly and are not repeated.
+- Mobile and desktop browser checks pass for overflow, broken images, JavaScript errors, empty hero copy, fixed-bar overlap and desktop menu layout.
+- The layout has a clear customer action when a suitable contact/menu/visit path is available.
+- Deployment is separately verified before reporting a site as live.
 
-Missing real menu data, prices, opening hours, street address, or ordering/booking functionality is not a failure by itself. Missing facts must not be invented.
+## Cost and operations
 
-## Free-tier and safe-run policy
-- Use only explicitly free AI models and free-tier allocations.
-- Never enable metered/paid Groq or paid OpenRouter models, buy credits, or upgrade provider plans.
-- Minimize AI calls; deterministic sample menus must not consume model quota.
-- Keep isolated review limited to one prospect per run. Do not launch batches until the isolated demo passes and the user explicitly authorizes a batch.
+- Default to the 50 handcrafted templates; AI design is optional and off by default.
+- Avoid per-image AI labelling, stock video, repeated AI visual critiques and unnecessary paid model calls.
+- OpenRouter routing must use only approved `:free` models or `openrouter/free`; Cloudflare Workers AI is limited to approved free models.
+- Process a batch sequentially and publish it as one Cloudflare Pages deployment.
+- Retry failed lead rows; do not count a failed generation as completed.
+- Do not publish a batch when generated sites fail the quality gate.
+- Temporary pitch sites carry `noindex,nofollow` and are not production-ready for checkout, payments, booking, customer data, legal terms or analytics without client approval and implementation.
 
 ## Release workflow
-1. Run CI (compile, unit tests, template inventory).
-2. Run one isolated Fluff Bake Bar concept demo from a clean workspace.
-3. Inspect report, screenshots, generated HTML, and artifact evidence.
-4. Fix blocking failures and repeat only the isolated demo.
-5. Keep PR changes unmerged until the user reviews evidence and explicitly approves merging.
+
+1. Run CI (compile, unit tests and template inventory).
+2. Run the isolated Fluff Bake Bar demo review.
+3. Generate a requested CSV batch of 10 or 20 leads.
+4. Review every generated site in mobile and desktop browser viewports.
+5. Commit approved site output once and deploy the full batch to the shared Cloudflare Pages project.
+6. Poll the public URLs and run the live quality check before labelling them live.
