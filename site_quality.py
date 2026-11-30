@@ -32,6 +32,8 @@ def assess_html(document, business_name="", phone="", require_noindex=True):
     if business_name and business_name.lower() not in visible: fail(15,"business name missing from page")
     if "{{" in (document or "") or "lorem ipsum" in visible or "undefined" in visible:
         fail(25,"unresolved placeholder or generated filler detected",True)
+    if re.search(r"sales concept note|label the sample menu|do not invent prices|menu_disclaimer|menu_is_illustrative", visible, re.I):
+        fail(20, "internal design instructions leaked into customer-facing copy", True)
     if any(not n.get_text(" ",strip=True) for n in soup.select(".hero p,.hero-lead,.bento-hero-left p")):
         fail(18,"hero has an empty description or lead paragraph",True)
     for label in soup.select(".chip,.eyebrow,.pillar-badge"):
