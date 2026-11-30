@@ -77,7 +77,7 @@ def apply_concept_menu(document, business):
 
     layout = menu_section.select_one(".menu-layout, .menu-groups, .menu, .menu-cards, .menu-grid, .menu-section")
     if layout is None:
-        layout = soup.new_tag("div", attrs={"class": "menu-layout"})
+        layout = soup.new_tag("div", attrs={"class": "menu-layout menu-grid"})
         menu_section.append(layout)
     existing = {
         x.get_text(" ", strip=True).casefold()
@@ -133,7 +133,7 @@ def apply_concept_menu(document, business):
         (soup.head or soup).append(viewport)
     if soup.head:
         style = soup.new_tag("style")
-        style.string = ".concept-menu-disclaimer,.menu-source-note{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}"
+        style.string = ".concept-menu-disclaimer,.menu-source-note{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:1rem!important;align-items:stretch}@media(max-width:600px){#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{grid-template-columns:minmax(0,1fr)!important}}"
         soup.head.append(style)
     return str(soup)
 
