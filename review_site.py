@@ -157,8 +157,8 @@ def main():
     report = {
         "business": business,
         "source_website": args.source_website,
-        "site_type": "sales_pitch_concept",
-        "content_policy": "Sample menu items are illustrative; prices and actual availability are not represented as verified.",
+        "site_type": "temporary_client_pitch_demo",
+        "content_policy": "Source-derived menu items and prices are distinguished from illustrative suggestions; no unverified prices are presented as actual.",
         "quality": quality,
         "data_checks": data_checks,
         "browser_checks": checks,
