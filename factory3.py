@@ -567,6 +567,8 @@ def main(src):
     USED.update(r.get("theme") for r in done.values() if r.get("theme") in artdir.DIRS)
     n_b = max([int(r["batch"]) for r in done.values()] or [0]) + 1; batch = []; used = {r.get("site_path") for r in done.values()}
     candidates = select_leads(rows, os.getenv("ONLY_WEBSITE", ""), done)
+    if not candidates:
+        raise SystemExit("No unprocessed leads with a Website URL were found in this CSV.")
     for r in candidates[:int(os.getenv("MAX_PER_RUN", "30"))]:
         res = dict(r); name = r.get("Name") or r["Website"]; s = slug(name); k = 2; b0 = s
         while f"/{s}/" in used: s = f"{b0}-{k}"; k += 1
