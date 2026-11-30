@@ -44,11 +44,25 @@ def assess_html(document, business_name="", phone="", require_noindex=True):
         if node: names.append(re.sub(r"[^a-z0-9]+"," ",node.get_text(" ",strip=True).lower()).strip())
     counts=Counter(x for x in names if x)
     if any(n>1 for n in counts.values()): fail(15,"menu contains duplicate product names",True)
-    note=soup.select_one(".concept-menu-disclaimer")
+    menu_section=soup.find(id="menu")
+    provenance=(menu_section.get("data-menu-provenance") if menu_section else "") or ""
+    note=soup.select_one(".concept-menu-disclaimer, .menu-source-note")
     note_text=note.get_text(" ",strip=True).lower() if note else ""
-    labelled=bool(note and ("illustrative" in note_text or "concept preview" in note_text))
-    if len(cards)<5: fail(18,"sample menu has fewer than five visible items",True)
-    if not labelled: fail(18,"sample menu is not clearly labelled as illustrative concept content",True)
+    if provenance == "verified":
+        labelled=bool(note and ("public website" in note_text or "public menu source" in note_text or "business" in note_text))
+    elif provenance == "mixed":
+        labelled=bool(note and "illustrative" in note_text and "business website" in note_text)
+    else:
+        labelled=bool(note and ("illustrative" in note_text or "concept preview" in note_text))
+    if len(cards)<5: fail(18,"menu has fewer than five visible cards",True)
+    if not labelled: fail(18,"menu provenance is not clearly disclosed",True)
+    if not soup.find_all("img"): fail(12,"website has no image assets",True)
+    if not any(
+        a.get("href","").startswith(("tel:","mailto:","http://","https://","#"))
+        and re.search(r"menu|order|call|visit|contact|reserve|book|direction|instagram|facebook",a.get_text(" ",strip=True)+" "+a.get("href",""),re.I)
+        for a in soup.find_all("a")
+    ):
+        fail(10,"website is missing a clear customer action",True)
     # Preserve visual/content regression guards independent of menu provenance.
     headings = [re.sub(r"[^a-z0-9]+", " ", x.get_text(" ", strip=True).lower()).strip()
                 for x in soup.select(".menu-section-title, .menu-group-title")]
