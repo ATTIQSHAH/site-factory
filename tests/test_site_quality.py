@@ -54,6 +54,12 @@ class SiteQualityTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertTrue(any("does not exactly match" in issue for issue in result["issues"]))
 
+    def test_internal_prompt_instructions_fail_quality_gate(self):
+        html = BASE.format(cards(), "Sales Concept Note: Label the sample menu as illustrative. " + "Fresh pastries and cakes. " * 20)
+        result = assess_html(html, business_name="Fluff Bake Bar")
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("internal design instructions leaked" in issue for issue in result["issues"]))
+
     def test_missing_phone_is_not_a_failure_when_not_supplied(self):
         result = assess_html(BASE.format(cards(), "Fresh pastries and cakes. " * 20),
                              business_name="Fluff Bake Bar", phone="")
