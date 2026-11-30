@@ -22,6 +22,19 @@ class QualityRegressionTests(unittest.TestCase):
         self.assertTrue(any("repeats a product" in x for x in result["issues"]))
         self.assertTrue(any("prices suspiciously repeat" in x for x in result["issues"]))
 
+    def test_duplicate_menu_names_are_detected_in_legacy_template_markup(self):
+        cards = """<section id="menu"><div class="menu-grid">
+        <article class="menu-card"><div class="menu-item-name">Cappuccino</div><div class="menu-item-price">$4.50</div></article>
+        <article class="menu-card"><div class="menu-item-name">Flat White</div><div class="menu-item-price">$4.75</div></article>
+        <article class="menu-card"><div class="menu-item-name">Cappuccino</div><div class="menu-item-price">$4.50</div></article>
+        <article class="menu-card"><div class="menu-item-name">Espresso</div><div class="menu-item-price">$3.00</div></article>
+        <article class="menu-card"><div class="menu-item-name">Mocha</div><div class="menu-item-price">$5.00</div></article>
+        </div><div class="menu-source-note">Menu items were extracted from the business's public website.</div></section>"""
+        html = BASE.format("Fresh pastries and cakes. " * 20).replace("</main>", cards + "</main>")
+        result = assess_html(html, "Fluff Bake Bar", "(713) 522-1900")
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("duplicate product names" in issue for issue in result["issues"]))
+
     def test_about_section_needs_real_story_copy(self):
         about = '<section id="about"><div class="facts"><div class="fact">123 Main Street</div></div></section>'
         html = BASE.format("Fresh pastries and cakes. " * 20).replace("</main>", about + "</main>")
