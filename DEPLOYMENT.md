@@ -23,9 +23,9 @@ Cloudflare's current Pages documentation lists 500 builds/month on Free, up to 2
 
 ## Optional GitHub Actions secrets
 
-Add only the keys you have and intend to use under **Settings → Secrets and variables → Actions → Secrets**:
+Add the required photo key, and any optional AI keys you intend to use, under **Settings → Secrets and variables → Actions → Secrets**:
 
-- `PEXELS_API_KEY`: recommended free-tier key for relevant stock-photo fallback when a business site does not expose enough usable photographs. First-party business photos are preferred.
+- `PEXELS_API_KEY`: required free-tier key for relevant stock-photo fallback when a business site does not expose enough usable photographs. First-party business photos are preferred; stock photos fill genuine gaps.
 - `GEMINI_API_KEY`: optional free-tier AI design fallback. AI design is disabled by default.
 - `OPENROUTER_API_KEY`: optional; the provider router only allows explicitly free model IDs.
 - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`: optional Cloudflare Workers AI credentials for the approved free models.
