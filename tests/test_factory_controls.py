@@ -14,7 +14,7 @@ class LeadTargetingTests(unittest.TestCase):
         names = ["Butter Croissant", "Pain au Chocolat", "Cinnamon Roll", "Sourdough Loaf", "Chocolate Layer Cake"]
         cards = "".join(f'<article class="menu-card"><h3>{name}</h3></article>' for name in names)
         html = f'<html><head></head><body><section class="menu"><div class="menu-cards">{cards}</div></section></body></html>'
-        business = {"name": "Fluff Bake Bar", "menu": [{"name": name} for name in names]}
+        business = {"name": "Fluff Bake Bar", "menu": [{"name": name, "is_illustrative": True} for name in names]}
         result = apply_concept_menu(html, business)
         from bs4 import BeautifulSoup
         soup = BeautifulSoup(result, "html.parser")
