@@ -1,51 +1,122 @@
-"""Verify deployment AND deterministic page quality; only ready pages are marked live."""
-import csv, os, requests
+"""Poll all new paths in parallel and verify the shared Cloudflare Pages deployment."""
+import csv
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import requests
+
 from site_quality import assess_html
 
-RES = os.getenv("RESULTS", "results/websites_tab.csv")
-D = os.path.dirname(RES) or "."
+RES = Path(os.getenv("RESULTS", "results/websites_tab.csv"))
+BASE_URL = os.getenv("BASE_URL", "").rstrip("/")
+RETRIES = max(1, int(os.getenv("DEPLOY_CHECK_RETRIES", "45")))
+INTERVAL = max(2, int(os.getenv("DEPLOY_CHECK_INTERVAL", "20")))
+MAX_WORKERS = max(1, min(20, int(os.getenv("DEPLOY_CHECK_WORKERS", "12"))))
 
 
-def inspect(url, row):
-    try:
-        response = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
-        if response.status_code != 200:
-            return "not_live_yet", {"score": 0, "status": "not_live", "issues": [f"HTTP {response.status_code}"]}
-        quality = assess_html(response.text, row.get("Name", ""), row.get("Phone", ""))
-        return ("live" if quality["passed"] else "needs_review"), quality
-    except Exception as exc:
-        return "not_live_yet", {"score": 0, "status": "not_live", "issues": [str(exc)[:160]]}
-
-
-rows = list(csv.DictReader(open(RES, encoding="utf-8-sig")))
-for row in rows:
-    url = row.get("site_url", "").strip()
+def check_once(row):
+    """Request one public site once; a 200 response is then content-quality checked."""
+    url = (row.get("site_url") or "").strip()
+    if not url and BASE_URL and row.get("site_path"):
+        url = BASE_URL + "/" + row["site_path"].strip("/")
     if not url:
-        continue
-    if row.get("live_status") == "live" and row.get("quality_score"):
-        continue
-    status, quality = inspect(url, row)
-    row["live_status"] = status
-    row["quality_score"] = str(quality["score"])
-    row["quality_status"] = quality["status"]
-    row["quality_issues"] = " | ".join(quality["issues"])
+        return row, "not_live_yet", None, "", "Missing BASE_URL or site_url"
+    try:
+        response = requests.get(
+            url,
+            timeout=25,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; SiteFactoryQA/1.0)"},
+        )
+        if response.status_code == 200:
+            quality = assess_html(
+                response.text,
+                row.get("Name", ""),
+                row.get("Phone", ""),
+            )
+            status = "live" if quality["passed"] else "needs_review"
+            return row, status, quality, str(response.status_code), url
+        return row, "not_live_yet", None, str(response.status_code), f"HTTP {response.status_code}"
+    except Exception as exc:
+        return row, "not_live_yet", None, "", str(exc)[:180]
 
-cols = list(dict.fromkeys([*("live_status", "quality_score", "quality_status", "quality_issues")] + [c for r in rows for c in r]))
 
-
-def save(path, selected):
-    with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=cols, restval="")
+def write_csv(path, rows, columns):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, restval="")
         writer.writeheader()
-        writer.writerows(selected)
+        writer.writerows(rows)
 
 
-save(RES, rows)
-save(f"{D}/live_leads.csv", [r for r in rows if r.get("live_status") == "live"])
-for batch in sorted({r.get("batch") or "1" for r in rows}, key=int):
-    save(f"{D}/batch_{batch}_live.csv", [
-        r for r in rows if (r.get("batch") or "1") == batch and r.get("live_status") == "live"
-    ])
-ready = sum(r.get("live_status") == "live" for r in rows)
-review = sum(r.get("live_status") == "needs_review" for r in rows)
-print(f"{ready} quality-approved live, {review} need review, {len(rows) - ready - review} not live")
+def main():
+    if not RES.is_file():
+        raise SystemExit(f"Missing results file: {RES}")
+    with RES.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise SystemExit("Results file contains no leads")
+
+    pending = [
+        row for row in rows
+        if not (row.get("live_status") == "live" and row.get("quality_score"))
+    ]
+    for attempt in range(1, RETRIES + 1):
+        if not pending:
+            break
+        with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(pending))) as pool:
+            results = list(pool.map(check_once, pending))
+
+        still_pending = []
+        for row, status, quality, http_status, detail in results:
+            if status == "not_live_yet":
+                row["deployment_last_error"] = detail
+                still_pending.append(row)
+                continue
+            row["site_url"] = detail
+            row["live_status"] = status
+            row["quality_score"] = str(quality.get("score", 0))
+            row["quality_status"] = quality.get("status", "")
+            row["quality_issues"] = " | ".join(quality.get("issues", []))
+            row["deployment_http_status"] = http_status
+            row["deployment_check_attempts"] = str(attempt)
+            print(f'{row.get("Name", detail)}: {status}', flush=True)
+        pending = still_pending
+        if pending and attempt < RETRIES:
+            print(f"Cloudflare Pages is still publishing {len(pending)} path(s); retry {attempt + 1}/{RETRIES}.", flush=True)
+            time.sleep(INTERVAL)
+
+    for row in pending:
+        row["live_status"] = "not_live_yet"
+        row["quality_score"] = "0"
+        row["quality_status"] = "not_live"
+        row["quality_issues"] = row.get("deployment_last_error") or "The Pages URL did not become reachable before the deployment timeout."
+        row["deployment_check_attempts"] = str(RETRIES)
+
+    columns = list(dict.fromkeys(
+        ["live_status", "quality_score", "quality_status", "quality_issues",
+         "deployment_http_status", "deployment_check_attempts", "deployment_last_error"]
+        + [key for row in rows for key in row]
+    ))
+    directory = RES.parent
+    write_csv(RES, rows, columns)
+    live = [row for row in rows if row.get("live_status") == "live"]
+    needs_review = [row for row in rows if row.get("live_status") == "needs_review"]
+    not_live = [row for row in rows if row.get("live_status") != "live" and row.get("live_status") != "needs_review"]
+    write_csv(directory / "live_leads.csv", live, columns)
+    write_csv(directory / "needs_review.csv", needs_review, columns)
+    write_csv(directory / "not_live_leads.csv", not_live, columns)
+
+    batches = sorted({row.get("batch") or "1" for row in rows}, key=lambda value: int(value))
+    for batch in batches:
+        batch_rows = [row for row in rows if (row.get("batch") or "1") == batch]
+        write_csv(directory / f"batch_{batch}_live.csv", [row for row in batch_rows if row.get("live_status") == "live"], columns)
+
+    print(f"Deployment report: {len(live)} live, {len(needs_review)} need review, {len(not_live)} not live")
+    if not_live or needs_review:
+        raise SystemExit("One or more websites did not pass live deployment verification; see results CSV and reports.")
+
+
+if __name__ == "__main__":
+    main()
