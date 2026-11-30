@@ -106,13 +106,15 @@ def main():
     hours_count = len(soup.select("table.hours tr, .hours-list tr, .hours tr"))
     source_facts = {
         "phone_present_from_source_or_lead": bool(tel),
-        "street_address_extracted": bool(re.search(r"\\b\\d{1,6}\\s+[A-Za-z0-9 .'-]+\\b(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Way)\\b", visible, re.I)),
+        "street_address_extracted": bool(re.search(r"[0-9]{1,6}[ ]+[A-Za-z0-9 .'-]+[ ]+(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Way)", visible, re.I)),
         "opening_hours_extracted": hours_count > 0,
     }
     data_checks = {
         "menu_item_count": menu_count,
         "menu_provenance": menu_provenance,
         "menu_provenance_note": menu_note_text,
+        "verified_menu_item_count": len(soup.select('[data-menu-item-provenance="verified"]')),
+        "illustrative_menu_item_count": len(soup.select('[data-menu-item-provenance="illustrative"]')),
         "priced_menu_item_count": len([x for x in soup.select(".menu-item-price-tag") if x.get_text(" ", strip=True)]),
         "real_menu_scraping_required": False,
         "real_prices_required": False,
