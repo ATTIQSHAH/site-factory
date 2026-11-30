@@ -40,7 +40,7 @@ def assess_html(document, business_name="", phone="", require_noindex=True):
     cards=soup.select(".menu-card,.menu .it")
     names=[]
     for card in cards:
-        node=card.select_one(".menu-item-title,h3,h4,.it div span:first-child")
+        node=card.select_one(".menu-item-title,.menu-item-name,h3,h4,.it div span:first-child")
         if node: names.append(re.sub(r"[^a-z0-9]+"," ",node.get_text(" ",strip=True).lower()).strip())
     counts=Counter(x for x in names if x)
     if any(n>1 for n in counts.values()): fail(15,"menu contains duplicate product names",True)
