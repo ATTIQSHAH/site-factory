@@ -266,29 +266,42 @@ def critique(shots, name):
 
     raise RuntimeError("All visual-review providers failed: " + " | ".join(errors))
 
+def menu_presentation(items):
+    """Return customer-facing menu provenance without exposing internal prompt instructions."""
+    illustrative = any(bool(item.get("is_illustrative")) for item in (items or []))
+    verified = any(not item.get("is_illustrative") for item in (items or []))
+    if illustrative and verified:
+        return {
+            "menu_provenance": "mixed",
+            "menu_is_illustrative": True,
+            "menu_display_note": "Some menu suggestions are illustrative. Please confirm current offerings and prices with the business.",
+        }
+    if illustrative:
+        return {
+            "menu_provenance": "illustrative",
+            "menu_is_illustrative": True,
+            "menu_display_note": "Sample menu ideas for this website preview. Please confirm actual offerings and prices with the business.",
+        }
+    if verified:
+        return {
+            "menu_provenance": "verified",
+            "menu_is_illustrative": False,
+            "menu_display_note": "Menu items and listed prices were found on the business's public menu. Please confirm current availability with the business.",
+        }
+    return {
+        "menu_provenance": "unavailable",
+        "menu_is_illustrative": False,
+        "menu_display_note": "Contact the business for its current menu and prices.",
+    }
+
+
 def make_site(d, root, slug, direction, fallback):
     """Generate one AI design attempt; final visual review is handled by review_site.py."""
     global LAST_DESIGN_PROVIDER, LAST_DESIGN_MODEL
     LAST_DESIGN_PROVIDER, LAST_DESIGN_MODEL = "", ""
     folder = os.path.join(root, slug)
     br = brief(d, direction, folder)
-    illustrative = any(bool(item.get("is_illustrative")) for item in d.get("menu", []))
-    verified = any(not item.get("is_illustrative") for item in d.get("menu", []))
-    if illustrative and verified:
-        provenance = "mixed"
-        display_note = "Some menu suggestions are illustrative. Please confirm current offerings and prices with the business."
-    elif illustrative:
-        provenance = "illustrative"
-        display_note = "Sample menu ideas for this website preview. Please confirm actual offerings and prices with the business."
-    elif verified:
-        provenance = "verified"
-        display_note = "Menu items and listed prices were found on the business's public menu. Please confirm current availability with the business."
-    else:
-        provenance = "unavailable"
-        display_note = "Contact the business for its current menu and prices."
-    br["menu_provenance"] = provenance
-    br["menu_is_illustrative"] = illustrative
-    br["menu_display_note"] = display_note
+    br.update(menu_presentation(d.get("menu", [])))
     try:
         html = gem([{"text": "BRIEF:\n" + json.dumps(br, ensure_ascii=False)}],
                    RULES + "\nDESIGN DIRECTION: " + DIRS[direction])
