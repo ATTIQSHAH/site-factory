@@ -1,7 +1,8 @@
-"""Poll the shared Cloudflare Pages deployment and verify every published demo."""
+"""Poll all new paths in parallel and verify the shared Cloudflare Pages deployment."""
 import csv
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import requests
@@ -12,40 +13,33 @@ RES = Path(os.getenv("RESULTS", "results/websites_tab.csv"))
 BASE_URL = os.getenv("BASE_URL", "").rstrip("/")
 RETRIES = max(1, int(os.getenv("DEPLOY_CHECK_RETRIES", "45")))
 INTERVAL = max(2, int(os.getenv("DEPLOY_CHECK_INTERVAL", "20")))
+MAX_WORKERS = max(1, min(20, int(os.getenv("DEPLOY_CHECK_WORKERS", "12"))))
 
 
-def inspect(url, row):
-    """Wait for the published path, then run the same deterministic content gate."""
-    last_error = "deployment URL is empty"
-    last_status = ""
-    for attempt in range(RETRIES):
-        try:
-            response = requests.get(
-                url,
-                timeout=25,
-                headers={"User-Agent": "Mozilla/5.0 (compatible; SiteFactoryQA/1.0)"},
+def check_once(row):
+    """Request one public site once; a 200 response is then content-quality checked."""
+    url = (row.get("site_url") or "").strip()
+    if not url and BASE_URL and row.get("site_path"):
+        url = BASE_URL + "/" + row["site_path"].strip("/")
+    if not url:
+        return row, "not_live_yet", None, "", "Missing BASE_URL or site_url"
+    try:
+        response = requests.get(
+            url,
+            timeout=25,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; SiteFactoryQA/1.0)"},
+        )
+        if response.status_code == 200:
+            quality = assess_html(
+                response.text,
+                row.get("Name", ""),
+                row.get("Phone", ""),
             )
-            last_status = str(response.status_code)
-            if response.status_code == 200:
-                quality = assess_html(
-                    response.text,
-                    row.get("Name", ""),
-                    row.get("Phone", ""),
-                )
-                if quality["passed"]:
-                    return "live", quality, last_status, attempt + 1
-                return "needs_review", quality, last_status, attempt + 1
-            last_error = f"HTTP {response.status_code}"
-        except Exception as exc:
-            last_error = str(exc)[:180]
-        if attempt + 1 < RETRIES:
-            time.sleep(INTERVAL)
-    return "not_live_yet", {
-        "score": 0,
-        "status": "not_live",
-        "issues": [last_error],
-        "blocking_issues": True,
-    }, last_status, RETRIES
+            status = "live" if quality["passed"] else "needs_review"
+            return row, status, quality, str(response.status_code), url
+        return row, "not_live_yet", None, str(response.status_code), f"HTTP {response.status_code}"
+    except Exception as exc:
+        return row, "not_live_yet", None, "", str(exc)[:180]
 
 
 def write_csv(path, rows, columns):
@@ -64,30 +58,45 @@ def main():
     if not rows:
         raise SystemExit("Results file contains no leads")
 
-    for row in rows:
-        url = (row.get("site_url") or "").strip()
-        if not url and BASE_URL and row.get("site_path"):
-            url = BASE_URL + "/" + row["site_path"].strip("/")
-        if not url:
-            row["live_status"] = "not_live_yet"
-            row["quality_issues"] = "Missing BASE_URL or site_url"
-            continue
-        if row.get("live_status") == "live" and row.get("quality_score"):
-            continue
+    pending = [
+        row for row in rows
+        if not (row.get("live_status") == "live" and row.get("quality_score"))
+    ]
+    for attempt in range(1, RETRIES + 1):
+        if not pending:
+            break
+        with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(pending))) as pool:
+            results = list(pool.map(check_once, pending))
 
-        status, quality, http_status, attempts = inspect(url, row)
-        row["site_url"] = url
-        row["live_status"] = status
-        row["quality_score"] = str(quality.get("score", 0))
-        row["quality_status"] = quality.get("status", "")
-        row["quality_issues"] = " | ".join(quality.get("issues", []))
-        row["deployment_http_status"] = http_status
-        row["deployment_check_attempts"] = str(attempts)
-        print(f'{row.get("Name", url)}: {status} (HTTP {http_status or "n/a"})', flush=True)
+        still_pending = []
+        for row, status, quality, http_status, detail in results:
+            if status == "not_live_yet":
+                row["deployment_last_error"] = detail
+                still_pending.append(row)
+                continue
+            row["site_url"] = detail
+            row["live_status"] = status
+            row["quality_score"] = str(quality.get("score", 0))
+            row["quality_status"] = quality.get("status", "")
+            row["quality_issues"] = " | ".join(quality.get("issues", []))
+            row["deployment_http_status"] = http_status
+            row["deployment_check_attempts"] = str(attempt)
+            print(f'{row.get("Name", detail)}: {status}', flush=True)
+        pending = still_pending
+        if pending and attempt < RETRIES:
+            print(f"Cloudflare Pages is still publishing {len(pending)} path(s); retry {attempt + 1}/{RETRIES}.", flush=True)
+            time.sleep(INTERVAL)
+
+    for row in pending:
+        row["live_status"] = "not_live_yet"
+        row["quality_score"] = "0"
+        row["quality_status"] = "not_live"
+        row["quality_issues"] = row.get("deployment_last_error") or "The Pages URL did not become reachable before the deployment timeout."
+        row["deployment_check_attempts"] = str(RETRIES)
 
     columns = list(dict.fromkeys(
         ["live_status", "quality_score", "quality_status", "quality_issues",
-         "deployment_http_status", "deployment_check_attempts"]
+         "deployment_http_status", "deployment_check_attempts", "deployment_last_error"]
         + [key for row in rows for key in row]
     ))
     directory = RES.parent
