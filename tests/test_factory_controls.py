@@ -23,6 +23,36 @@ class LeadTargetingTests(unittest.TestCase):
         self.assertEqual(len(soup.select(".concept-menu-disclaimer")), 1)
         self.assertFalse(soup.select_one("#menu h2") and soup.select_one("#menu h2").get_text(strip=True) == "Sample menu")
 
+
+    def test_verified_menu_keeps_source_prices_and_discloses_provenance(self):
+        from bs4 import BeautifulSoup
+        menu = [
+            {"name": f"Verified item {i}", "price": f"$ {i + 3}.00", "is_illustrative": False}
+            for i in range(5)
+        ]
+        html = "<html><head></head><body><h1>Test Cafe</h1><section id='menu'></section></body></html>"
+        result = apply_concept_menu(html, {"name": "Test Cafe", "menu": menu})
+        soup = BeautifulSoup(result, "html.parser")
+        self.assertEqual(soup.select_one("#menu")["data-menu-provenance"], "verified")
+        self.assertEqual(len(soup.select(".menu-card")), 5)
+        self.assertEqual(len(soup.select(".menu-item-price-tag")), 5)
+        self.assertEqual(len(soup.select(".menu-source-note")), 1)
+        self.assertEqual(len(soup.select(".concept-menu-disclaimer")), 0)
+
+    def test_mixed_menu_marks_sample_items_and_does_not_add_fake_prices(self):
+        from bs4 import BeautifulSoup
+        menu = [
+            {"name": "Verified Cappuccino", "price": "$4.50", "is_illustrative": False},
+            {"name": "Illustrative Latte", "price": "", "is_illustrative": True},
+        ]
+        html = "<html><head></head><body><h1>Test Cafe</h1><section id='menu'></section></body></html>"
+        result = apply_concept_menu(html, {"name": "Test Cafe", "menu": menu})
+        soup = BeautifulSoup(result, "html.parser")
+        self.assertEqual(soup.select_one("#menu")["data-menu-provenance"], "mixed")
+        self.assertEqual(len(soup.select(".menu-card")), 2)
+        self.assertEqual(len(soup.select(".menu-item-price-tag")), 1)
+        self.assertIn("illustrative", soup.select_one(".concept-menu-disclaimer").get_text(" ", strip=True).lower())
+
     def setUp(self):
         self.rows = [
             {"Name": "Copper Creek Restaurant", "Website": "https://coppercreek.example/"},
@@ -30,7 +60,7 @@ class LeadTargetingTests(unittest.TestCase):
         ]
 
     def test_exact_target_is_selected_even_if_previously_processed(self):
-        done = {"https://fluffbakebar.com/": {"review_status": "pending"}}
+        done = {"https://fluffbakebar.com/": {"fetch_status": "ok", "site_path": "/fluff-bake-bar/"}}
         selected = select_leads(self.rows, "https://fluffbakebar.com", done)
         self.assertEqual([row["Name"] for row in selected], ["Fluff Bake Bar"])
         self.assertNotIn("https://fluffbakebar.com/", done)
@@ -40,7 +70,7 @@ class LeadTargetingTests(unittest.TestCase):
             select_leads(self.rows, "https://missing.example/")
 
     def test_normal_batch_skips_completed_leads(self):
-        done = {"https://coppercreek.example/": {"review_status": "pending"}}
+        done = {"https://coppercreek.example/": {"fetch_status": "ok", "site_path": "/copper-creek/"}}
         selected = select_leads(self.rows, done=done)
         self.assertEqual([row["Name"] for row in selected], ["Fluff Bake Bar"])
 
