@@ -3,3 +3,4 @@ beautifulsoup4
 Pillow
 playwright
 jinja2
+pypdf
