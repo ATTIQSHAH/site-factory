@@ -21,7 +21,7 @@ Cloudflare's current Pages documentation lists 500 builds/month on Free, up to 2
 - https://developers.cloudflare.com/pages/platform/limits/
 - https://developers.cloudflare.com/pages/
 
-## Optional GitHub Actions secrets
+## Required photography secret and optional AI secrets
 
 Add the required photo key, and any optional AI keys you intend to use, under **Settings → Secrets and variables → Actions → Secrets**:
 
