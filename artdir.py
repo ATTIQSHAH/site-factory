@@ -269,7 +269,9 @@ def critique(shots, name):
 def menu_presentation(items):
     """Return customer-facing menu provenance without exposing internal prompt instructions."""
     illustrative = any(bool(item.get("is_illustrative")) for item in (items or []))
-    verified = any(not item.get("is_illustrative") for item in (items or []))
+    verified_items = [item for item in (items or []) if not item.get("is_illustrative")]
+    verified = bool(verified_items)
+    verified_prices = any(str(item.get("price") or "").strip() for item in verified_items)
     if illustrative and verified:
         return {
             "menu_provenance": "mixed",
@@ -286,7 +288,7 @@ def menu_presentation(items):
         return {
             "menu_provenance": "verified",
             "menu_is_illustrative": False,
-            "menu_display_note": "Menu items and listed prices were found on the business's public menu. Please confirm current availability with the business.",
+            "menu_display_note": ("Menu items and listed prices were found on the business's public menu. Please confirm current availability with the business." if verified_prices else "Menu items were found on the business's public menu. Please confirm current offerings and prices with the business."),
         }
     return {
         "menu_provenance": "unavailable",
