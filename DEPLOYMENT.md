@@ -1,42 +1,60 @@
 # Site Factory: batch generation and Cloudflare Pages deployment
 
-## Hosting layout
+## Hosting architecture
 
-Use one Cloudflare Pages project for the whole Site Factory output. Each business is a separate static folder under `sites/`, so the public preview URL is:
+Use **one Cloudflare Pages Direct Upload project** for the whole Site Factory output. Every business has its own static folder under `sites/`, so its preview URL is:
 
 `https://<project-name>.pages.dev/<business-slug>/`
 
-This avoids creating 10–20 hosting projects for every batch. The Pages project serves the static HTML and images. It does not provide checkout, payment processing, live ordering, reservations, or customer-data storage.
+The workflow deploys the complete `sites/` directory with Wrangler after each batch. Existing site folders remain in the repository, so each deployment includes earlier demos as well as the new 10 or 20 websites. This is one Pages project and one deployment per batch, not one project or deployment per prospect.
 
-## One-time Cloudflare Pages setup
+The workflow uses Direct Upload rather than relying on a Cloudflare Git build. Cloudflare documents Wrangler's command as `wrangler pages deploy <DIRECTORY> --project-name=<PROJECT_NAME>`. See:
+- https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
+- https://developers.cloudflare.com/workers/wrangler/commands/pages/
 
-1. Create or reuse one Cloudflare Pages project connected to this GitHub repository.
-2. Set the production branch to `main`.
-3. Set the build output directory to `sites`. The site is already generated as static HTML; no framework build command is required.
-4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add:
-   - `BASE_URL`: the exact public base URL, for example `https://site-factory.pages.dev` (no trailing slash).
-5. Let the Pages Git integration deploy from the repository's `main` branch. The batch workflow commits the approved site folders once, which starts one Pages deployment for the full batch.
+**Important:** Create a Direct Upload Pages project, not a Git-integrated Pages project. Cloudflare states that the two project types cannot be switched after creation. If you already have a Git-integrated project, create a separate Direct Upload project for Site Factory rather than trying to convert it. See:
+- https://developers.cloudflare.com/pages/configuration/git-integration/
+- https://developers.cloudflare.com/pages/get-started/direct-upload/
 
-Cloudflare's current Pages documentation lists 500 builds/month on Free, up to 20,000 files per site, and a 25 MiB maximum for an individual static asset. A single project and one deployment per batch keep this workflow well below the need for one project per prospect. See:
+## One-time Cloudflare setup
+
+1. In Cloudflare, create a Pages project for Site Factory using **Direct Upload**. You can create it in the dashboard, or with Wrangler:
+   ```bash
+   npx wrangler pages project create site-factory --production-branch main
+   ```
+   Replace `site-factory` with the project name you choose.
+2. Create a Cloudflare API token with **Account → Cloudflare Pages → Edit** permission. This is for Pages deployment; it is separate from any Workers AI token.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Secrets** and add:
+   - `CLOUDFLARE_PAGES_API_TOKEN`: the Pages deployment API token.
+   - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
+   - `PEXELS_API_KEY`: a Pexels API key for free-tier stock-photo fallback when the business website does not expose enough usable photos.
+4. Open **Settings → Secrets and variables → Actions → Variables** and add:
+   - `CLOUDFLARE_PAGES_PROJECT_NAME`: the exact Direct Upload Pages project name.
+   - `BASE_URL`: the public project origin, for example `https://site-factory.pages.dev` (no trailing slash).
+5. Keep the Pages project's production branch set to `main`.
+
+You do not need Cloudflare Git integration or a Git-connected Pages build for this workflow. The workflow uses the Pages API token and Wrangler to upload static assets directly.
+
+Cloudflare's Pages documentation lists plan-specific build/file/asset limits. The batch workflow also validates the current output against the 20,000-file and 25 MiB-per-asset limits before deployment. See:
 - https://developers.cloudflare.com/pages/platform/limits/
-- https://developers.cloudflare.com/pages/
+- https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
 
-## Required photography secret and optional AI secrets
+## Optional AI secrets
 
-Add the required photo key, and any optional AI keys you intend to use, under **Settings → Secrets and variables → Actions → Secrets**:
+AI design is disabled by default in batch mode; handcrafted templates are the normal low-cost path. Add these only when you intend to use them:
 
-- `PEXELS_API_KEY`: required free-tier key for relevant stock-photo fallback when a business site does not expose enough usable photographs. First-party business photos are preferred; stock photos fill genuine gaps.
-- `GEMINI_API_KEY`: optional free-tier AI design fallback. AI design is disabled by default.
-- `OPENROUTER_API_KEY`: optional; the provider router only allows explicitly free model IDs.
-- `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`: optional Cloudflare Workers AI credentials for the approved free models.
+- `GEMINI_API_KEY`: optional Gemini Free Tier design access.
+- `OPENROUTER_API_KEY`: optional; the provider router allows only explicitly free model IDs.
+- `CLOUDFLARE_AI_API_TOKEN`: optional Workers AI token for the approved free models. This is separate from `CLOUDFLARE_PAGES_API_TOKEN`.
+- `CLOUDFLARE_ACCOUNT_ID`: shared account ID for both Cloudflare Pages and optional Workers AI.
 
-No Pages API token is required for the configured Git-connected Pages deployment. Do not reuse an AI-only token as a Pages deployment token.
+Never commit or paste API keys into source files.
 
 ## CSV format
 
-Upload the lead file into the repository, usually as `leads/input.csv`, and commit it to `main`. Required column:
+Commit the lead CSV to the repository, normally as `leads/input.csv`. Required column:
 
-- `Website`: business's public website URL.
+- `Website`: the business's public website URL.
 
 Recommended columns:
 
@@ -46,33 +64,35 @@ Recommended columns:
 - `Instagram`
 - `Facebook`
 
-The column names are case-sensitive. Rows without a Website are ignored. Keep each website URL unique.
+Column names are case-sensitive. Rows without a Website are ignored. Keep website URLs unique. Existing successful leads are skipped; failed leads can be retried.
 
 ## Run a batch
 
-1. Commit the CSV to the repository (normally `leads/input.csv`).
+1. Commit your CSV to the repository.
 2. Open **GitHub → Actions → Site Factory CSV batch build and deploy**.
 3. Select **Run workflow**.
 4. Set the CSV path and choose either **10** or **20**.
-5. The workflow generates the sites, runs the HTML and browser checks at 390px mobile and 1280px desktop, reviews the batch, saves the generated site folders, and pushes one update to `main`.
-6. Cloudflare Pages publishes the batch. The workflow then polls every preview URL and runs the live content-quality check.
-7. Download the `site-factory-batch-results` artifact for the live links, per-business status, menu counts/priced items, and QA evidence.
+5. The workflow generates the websites, checks the HTML, reviews every site at mobile and desktop widths, and validates Pages file/asset limits.
+6. It persists the generated site folders and batch results to the repository, then uses Wrangler Direct Upload to publish the complete `sites/` directory to the same Pages project.
+7. The workflow polls every public preview URL and runs live content-quality checks.
+8. Download the `site-factory-batch-results` artifact for the master results CSV, live links, per-business status, verified/illustrative menu counts, extracted prices, and QA evidence.
 
 ## Menu and content integrity
 
-The generator attempts menu extraction from the business homepage, linked menu/order pages, JSON-LD product data, rendered Square Online pages, and text-based PDF menus. It keeps source-derived prices when the extraction is consistent. Suspiciously repeated prices are removed.
+The generator attempts menu extraction from the business homepage, linked menu/order pages, JSON-LD product data, rendered Square Online storefronts, and text-based PDF menus. It retains source-derived prices when the extraction is consistent and suppresses suspicious repeated prices.
 
-When fewer than five real menu items can be verified, the design may include clearly labelled illustrative suggestions to complete the visual presentation. Those items have no invented prices. If the original menu is only available as an image or an unextractable PDF, the page links to that source rather than fabricating prices.
+When fewer than five real menu items can be verified, the design may include clearly labelled illustrative suggestions. Those items have no invented prices. If the original menu is only available as an image or an unextractable PDF, the page links to that source instead of fabricating items or prices.
 
-Business logos, name, contact details, brand photos, social links, address and opening hours are used only when supplied by the CSV or supported by the first-party website. Pexels is a fallback for photography, not a source of business facts.
+Business logos, name, contact details, brand photos, social links, addresses and opening hours are used only when supplied by the CSV or supported by the first-party website. Pexels is a fallback for photography, not a source of business facts.
 
 ## Temporary pitch-site policy
 
-Every generated site includes `noindex,nofollow` so that sales previews are not intentionally indexed. A preview is not a production replacement for the business's existing site. Verify the facts with the owner before launch and add booking, ordering, payment, privacy, analytics and legal features only after the client approves the project.
+Every generated site includes `noindex,nofollow` so sales previews are not intentionally indexed. A preview is not a production replacement for the business's existing website. Verify facts with the owner before launch; implement booking, ordering, payments, privacy, analytics and legal features only after the client approves the production build.
 
 ## Cost controls
 
+- One Pages project serves all businesses, with one deployment per batch.
 - Handcrafted niche templates are the default; `AI_DESIGN` defaults to `0`.
 - Per-image AI labelling and stock-video requests are disabled by default.
-- Batch visual checks use Playwright and deterministic content rules; the isolated demo workflow can optionally run one AI visual critique.
-- OpenRouter model routing rejects paid model IDs. Provider quotas can still change or be exhausted.
+- Browser checks run for every generated website. AI visual critique is optional and disabled in normal batches.
+- OpenRouter routing rejects paid model IDs; the workflow does not enable metered Groq or purchase AI credits.
