@@ -48,10 +48,26 @@ def apply_concept_menu(document, business):
     note_class = "concept-menu-disclaimer" if has_illustrative else "menu-source-note"
     note = menu_section.select_one(".concept-menu-disclaimer, .menu-source-note")
     if note is None:
+        # AI-designed layouts may already include the exact customer-facing note
+        # as a section intro. Reuse it instead of adding a second disclaimer.
+        for candidate in menu_section.select("p, small, aside, div"):
+            candidate_text = candidate.get_text(" ", strip=True).lower()
+            sounds_like_menu_note = (
+                any(term in candidate_text for term in ("menu items", "menu suggestions", "sample menu", "illustrative menu"))
+                and any(term in candidate_text for term in ("confirm", "business", "actual offerings"))
+            )
+            if sounds_like_menu_note:
+                note = candidate
+                break
+    if note is None:
         note = soup.new_tag("div", attrs={"class": note_class, "role": "note"})
         menu_section.insert(0, note)
     else:
-        note["class"] = [note_class]
+        classes = list(note.get("class", []))
+        if note_class not in classes:
+            classes.append(note_class)
+        note["class"] = classes
+        note["role"] = "note"
     if has_illustrative and has_verified:
         note.string = "Menu preview — some items and prices were found on the business website; additional items are illustrative suggestions. Confirm the current menu and prices with the business."
     elif has_illustrative:
