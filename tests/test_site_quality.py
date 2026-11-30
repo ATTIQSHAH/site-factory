@@ -10,7 +10,7 @@ BASE = """<!doctype html><html><head><title>Fluff Bake Bar</title>
 <meta name="description" content="A polished concept preview for Fluff Bake Bar, featuring an illustrative sample menu and business information.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"></head><body>
-<header><h1>Fluff Bake Bar</h1><a href="#menu">Menu</a><a href="tel:+17135221900">Call</a></header>
+<header><img src="photo.jpg" alt="Fluff Bake Bar"><h1>Fluff Bake Bar</h1><a href="#menu">Menu</a><a href="tel:+17135221900">Call</a></header>
 <main><section id="menu"><div class="concept-menu-disclaimer">Concept preview — illustrative menu ideas only; confirm actual offerings and prices with the business.</div>
 <div class="menu-layout">{}</div></section><p>{}</p></main></body></html>"""
 
@@ -20,7 +20,7 @@ class SiteQualityTests(unittest.TestCase):
         result = assess_html(BASE.format(cards(), "Fresh pastries and cakes. " * 20),
                              business_name="Fluff Bake Bar", phone="(713) 522-1900")
         self.assertTrue(result["passed"], result["issues"])
-        self.assertTrue(result["menu_is_illustrative"])
+        self.assertTrue(result["menu_provenance_disclosed"])
         self.assertEqual(result["menu_item_count"], 6)
 
     def test_missing_content_fails_gate(self):
@@ -39,7 +39,7 @@ class SiteQualityTests(unittest.TestCase):
             '<div class="concept-menu-disclaimer">Concept preview — illustrative menu ideas only; confirm actual offerings and prices with the business.</div>', "")
         result = assess_html(html, business_name="Fluff Bake Bar")
         self.assertFalse(result["passed"])
-        self.assertTrue(any("not clearly labelled" in issue for issue in result["issues"]))
+        self.assertTrue(any("provenance is not clearly disclosed" in issue for issue in result["issues"]))
 
     def test_too_few_sample_items_fails_gate(self):
         result = assess_html(BASE.format(cards(3), "Fresh pastries and cakes. " * 20),
