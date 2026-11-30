@@ -15,7 +15,7 @@ The provider router rejects unapproved or paid OpenRouter model IDs. The default
 
 Configure only credentials you intend to use under **Settings → Secrets and variables → Actions → Secrets**:
 
-- `PEXELS_API_KEY` — free stock-photo fallback.
+- `PEXELS_API_KEY` — required by the 10/20-site batch workflow for relevant free-tier stock-photo fallback when a business website does not provide enough usable photos.
 - `GEMINI_API_KEY` — optional Gemini Free Tier access.
 - `OPENROUTER_API_KEY` — optional free-model routing.
 - `CLOUDFLARE_ACCOUNT_ID` — optional Workers AI account identifier.
