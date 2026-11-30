@@ -39,6 +39,22 @@ class LeadTargetingTests(unittest.TestCase):
         self.assertEqual(len(soup.select(".menu-source-note")), 1)
         self.assertEqual(len(soup.select(".concept-menu-disclaimer")), 0)
 
+    def test_missing_menu_wrapper_gets_responsive_grid_container(self):
+        from bs4 import BeautifulSoup
+        html = "<html><head></head><body><h1>Test Cafe</h1><main></main></body></html>"
+        menu = [
+            {"name": f"Verified item {i}", "price": f"$ {i + 3}.00", "is_illustrative": False}
+            for i in range(6)
+        ]
+        result = apply_concept_menu(html, {"name": "Test Cafe", "menu": menu})
+        soup = BeautifulSoup(result, "html.parser")
+        grid = soup.select_one("#menu .menu-layout.menu-grid")
+        self.assertIsNotNone(grid)
+        self.assertEqual(len(grid.select(".menu-card")), 6)
+        styles = " ".join(style.get_text(" ", strip=True) for style in soup.find_all("style"))
+        self.assertIn("grid-template-columns:repeat(auto-fit", styles)
+        self.assertIn("@media(max-width:600px)", styles)
+
     def test_existing_menu_provenance_note_is_reused_not_duplicated(self):
         from bs4 import BeautifulSoup
         html = (
