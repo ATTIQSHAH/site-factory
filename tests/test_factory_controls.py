@@ -39,6 +39,30 @@ class LeadTargetingTests(unittest.TestCase):
         self.assertEqual(len(soup.select(".menu-source-note")), 1)
         self.assertEqual(len(soup.select(".concept-menu-disclaimer")), 0)
 
+    def test_existing_menu_grid_is_reused_without_duplicate_source_items(self):
+        from bs4 import BeautifulSoup
+        html = (
+            '<html><head></head><body><section id="menu" class="menu-section">'
+            '<div class="container"><div class="menu-grid">'
+            '<div class="menu-card"><div class="menu-item-name">Cappuccino</div><div class="menu-item-price">$4.50</div></div>'
+            '<div class="menu-card"><div class="menu-item-name">Flat White</div><div class="menu-item-price">$4.75</div></div>'
+            '</div></div></section></body></html>'
+        )
+        menu = [
+            {"name": "Cappuccino", "price": "$4.50", "is_illustrative": False},
+            {"name": "Flat White", "price": "$4.75", "is_illustrative": False},
+        ]
+        result = apply_concept_menu(html, {"name": "Test Cafe", "menu": menu})
+        soup = BeautifulSoup(result, "html.parser")
+        self.assertEqual(len(soup.select("#menu .menu-card")), 2)
+        self.assertEqual(len(soup.select("#menu .menu-grid")), 1)
+        self.assertEqual(len(soup.select("#menu .menu-layout")), 0)
+        self.assertEqual(len(soup.select(".menu-item-price-tag")), 0)
+        self.assertEqual(
+            [card.get("data-menu-item-provenance") for card in soup.select("#menu .menu-card")],
+            ["verified", "verified"],
+        )
+
     def test_mixed_menu_marks_sample_items_and_does_not_add_fake_prices(self):
         from bs4 import BeautifulSoup
         menu = [
