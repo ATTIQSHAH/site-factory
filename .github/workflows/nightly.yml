@@ -52,6 +52,7 @@ jobs:
           CSV_PATH: ${{ inputs.csv_path }}
           BATCH_SIZE: ${{ inputs.batch_size }}
           BASE_URL: ${{ vars.BASE_URL }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           python - <<'PY'
           import csv, os, sys
@@ -62,6 +63,8 @@ jobs:
               raise SystemExit("Batch size must be 10 or 20.")
           if not base.startswith("https://"):
               raise SystemExit("Set the GitHub Actions variable BASE_URL to your Cloudflare Pages URL, e.g. https://site-factory.pages.dev.")
+          if not os.environ.get("PEXELS_API_KEY", "").strip():
+              raise SystemExit("Add PEXELS_API_KEY in GitHub Actions secrets. It provides relevant fallback photos when a business website does not expose enough usable photos.")
           if not os.path.isfile(path):
               raise SystemExit(f"CSV not found: {path}. Commit the file to the repository first.")
           with open(path, newline="", encoding="utf-8-sig") as handle:
