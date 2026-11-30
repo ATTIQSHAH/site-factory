@@ -5,6 +5,35 @@ from types import SimpleNamespace
 import artdir
 
 
+class MenuPresentationTests(unittest.TestCase):
+    def test_verified_menu_note_does_not_call_real_items_illustrative(self):
+        result = artdir.menu_presentation([
+            {"name": "Espresso", "price": "$3.00", "is_illustrative": False},
+            {"name": "Cappuccino", "price": "$4.50", "is_illustrative": False},
+        ])
+        self.assertEqual(result["menu_provenance"], "verified")
+        self.assertFalse(result["menu_is_illustrative"])
+        self.assertIn("public menu", result["menu_display_note"])
+        self.assertNotIn("illustrative", result["menu_display_note"].lower())
+
+    def test_sample_menu_note_is_clear_and_customer_facing(self):
+        result = artdir.menu_presentation([
+            {"name": "Flat White", "price": "", "is_illustrative": True},
+        ])
+        self.assertEqual(result["menu_provenance"], "illustrative")
+        self.assertTrue(result["menu_is_illustrative"])
+        self.assertIn("Sample menu ideas", result["menu_display_note"])
+        self.assertNotIn("Sales Concept Note", result["menu_display_note"])
+
+    def test_mixed_menu_note_discloses_suggestions(self):
+        result = artdir.menu_presentation([
+            {"name": "Espresso", "price": "$3.00", "is_illustrative": False},
+            {"name": "Iced Latte", "price": "", "is_illustrative": True},
+        ])
+        self.assertEqual(result["menu_provenance"], "mixed")
+        self.assertIn("Some menu suggestions are illustrative", result["menu_display_note"])
+
+
 class GeminiPayloadTests(unittest.TestCase):
     @patch("artdir.requests.post")
     def test_gem_retries_transient_service_unavailable(self, post):
