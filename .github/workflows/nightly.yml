@@ -111,6 +111,21 @@ jobs:
           VISUAL_REVIEW_ENABLED: "0"
         run: python review_batch.py
 
+      - name: Validate Cloudflare Pages file-count and asset-size limits
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("sites")
+          files = [path for path in root.rglob("*") if path.is_file()]
+          if len(files) > 20000:
+              raise SystemExit(f"Cloudflare Pages Free supports up to 20,000 files; found {len(files)}")
+          oversized = [(str(path), path.stat().st_size) for path in files if path.stat().st_size > 25 * 1024 * 1024]
+          if oversized:
+              details = ", ".join(f"{name} ({size / 1024 / 1024:.1f} MiB)" for name, size in oversized[:10])
+              raise SystemExit(f"Cloudflare Pages file limit is 25 MiB per asset: {details}")
+          print(f"Validated {len(files)} static assets; all are within Cloudflare Pages limits.")
+          PY
+
       - name: Save approved websites and batch results to the repository
         run: |
           git config user.name "site-factory"
