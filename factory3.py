@@ -1,5 +1,5 @@
 """v3: lead CSV -> real extraction (photos, logo, menu incl. AI reading, address, hours) -> themed premium site -> audit -> results CSV."""
-import csv, json, os, re, sys, time
+import csv, io, json, os, re, sys, time
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 import media, artdir, library, provider_router
@@ -23,12 +23,10 @@ CONCEPT_MENUS = {
 }
 
 def apply_concept_menu(document, business):
-    """Ensure every generated design visibly contains the labelled illustrative menu."""
+    """Label menu provenance in the rendered demo without inventing business facts."""
     soup = BeautifulSoup(document or "", "html.parser")
     menu_section = soup.find(id="menu")
     if not menu_section:
-        # AI designs sometimes render a complete menu section without the
-        # expected anchor. Reuse that section instead of appending a second menu.
         for candidate in soup.find_all(["section", "main", "div"]):
             if candidate.select_one(".menu-card, .menu-cards, .menu-layout, .menu-item, .menu-item-title"):
                 menu_section = candidate
@@ -37,21 +35,39 @@ def apply_concept_menu(document, business):
     if not menu_section:
         menu_section = soup.new_tag("section", id="menu")
         heading = soup.new_tag("h2")
-        heading.string = "Sample menu"
+        heading.string = "Menu"
         menu_section.append(heading)
         (soup.body or soup).append(menu_section)
-    note = menu_section.select_one(".concept-menu-disclaimer")
+
+    items = business.get("menu", [])
+    has_illustrative = any(bool(item.get("is_illustrative")) for item in items)
+    has_verified = any(not item.get("is_illustrative") for item in items)
+    provenance = "mixed" if has_illustrative and has_verified else "illustrative" if has_illustrative else "verified"
+    menu_section["data-menu-provenance"] = provenance
+
+    note_class = "concept-menu-disclaimer" if has_illustrative else "menu-source-note"
+    note = menu_section.select_one(".concept-menu-disclaimer, .menu-source-note")
     if note is None:
-        note = soup.new_tag("div", attrs={"class": "concept-menu-disclaimer", "role": "note"})
+        note = soup.new_tag("div", attrs={"class": note_class, "role": "note"})
         menu_section.insert(0, note)
-    note.string = "Concept preview — these are illustrative menu ideas, not a confirmed current menu. Final offerings and prices should be confirmed with the business."
+    else:
+        note["class"] = [note_class]
+    if has_illustrative and has_verified:
+        note.string = "Menu preview — some items and prices were found on the business website; additional items are illustrative suggestions. Confirm the current menu and prices with the business."
+    elif has_illustrative:
+        note.string = "Concept preview — these are illustrative menu ideas, not a confirmed current menu. Confirm actual offerings and prices with the business."
+    else:
+        note.string = "Menu items were extracted from the business's public website or linked menu. Confirm current availability and prices with the business."
+
     layout = menu_section.select_one(".menu-layout, .menu-groups, .menu, .menu-cards, .menu-section")
     if layout is None:
         layout = soup.new_tag("div", attrs={"class": "menu-layout"})
         menu_section.append(layout)
-    existing = {x.get_text(" ", strip=True).casefold()
-                for x in menu_section.select(".menu-item-title, .menu-card h3, .menu-card h4")}
-    for item in business.get("menu", []):
+    existing = {
+        x.get_text(" ", strip=True).casefold()
+        for x in menu_section.select(".menu-item-title, .menu-card h3, .menu-card h4")
+    }
+    for item in items:
         name = str(item.get("name", "")).strip()
         if not name or name.casefold() in existing:
             continue
@@ -59,11 +75,17 @@ def apply_concept_menu(document, business):
         title = soup.new_tag("span", attrs={"class": "menu-item-title"})
         title.string = name
         card.append(title)
+        price = str(item.get("price", "")).strip()
+        if price and not item.get("is_illustrative"):
+            price_node = soup.new_tag("span", attrs={"class": "menu-item-price-tag"})
+            price_node.string = price
+            card.append(price_node)
         layout.append(card)
         existing.add(name.casefold())
+
     if soup.title is None:
         title = soup.new_tag("title")
-        title.string = business.get("name", "Business") + " — Concept Preview"
+        title.string = business.get("name", "Business") + " — Website Preview"
         (soup.head or soup).append(title)
     if soup.find("h1") is None:
         heading = soup.new_tag("h1")
@@ -76,7 +98,7 @@ def apply_concept_menu(document, business):
         description = soup.new_tag("meta", attrs={"name": "description"})
         (soup.head or soup).append(description)
     if len(str(description.get("content", "")).strip()) < 60:
-        description["content"] = business.get("name", "This business") + " concept website preview featuring a sample menu and a polished brand presentation. Contact the business to confirm current details."
+        description["content"] = business.get("name", "This business") + " website preview with a menu, photos and contact information. Confirm current details with the business."
     robots = soup.find("meta", attrs={"name": re.compile("^robots$", re.I)})
     if robots is None:
         robots = soup.new_tag("meta", attrs={"name": "robots", "content": "noindex,nofollow"})
@@ -87,7 +109,7 @@ def apply_concept_menu(document, business):
         (soup.head or soup).append(viewport)
     if soup.head:
         style = soup.new_tag("style")
-        style.string = ".concept-menu-disclaimer{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}"
+        style.string = ".concept-menu-disclaimer,.menu-source-note{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}"
         soup.head.append(style)
     return str(soup)
 
@@ -284,11 +306,12 @@ def browser_menu_items(url):
 
 
 def get_menu(soup, base):
+    """Extract real menu items and prices from first-party HTML, structured data or text PDFs."""
     candidates = []
     for anchor in soup.find_all("a", href=True):
         href = anchor["href"].strip()
         label = anchor.get_text(" ", strip=True)
-        if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")) or href.lower().endswith(".pdf"):
+        if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
             continue
         signal = (href + " " + label).lower()
         if not re.search(r"menu|order|shop|store|product|online|toast|square|chownow|doordash|ubereats", signal):
@@ -300,43 +323,56 @@ def get_menu(soup, base):
         parsed_link = urlparse(link)
         if parsed_link.netloc.lower().endswith("square.site") and parsed_link.path in ("", "/"):
             link = urljoin(link, "/s/shop")
+
     items = product_items_from_html(str(soup))
-    pages, src = [soup], "structured_data" if items else "none"
+    pages, source = [soup], "structured_data" if items else "none"
     if link:
         try:
             response = get(link)
-            if getattr(response, "status_code", 200) >= 400:
-                link = None
-            else:
+            if getattr(response, "status_code", 200) < 400:
                 text_items = menu_text(response.text)
                 schema_items = product_items_from_html(response.text)
-                if text_items:
-                    items, src = text_items, "text"
-                elif schema_items:
-                    items, src = schema_items, "structured_data"
+                if schema_items:
+                    items, source = schema_items, "structured_data"
+                elif text_items:
+                    items, source = text_items, "text"
                 pages.append(BeautifulSoup(response.text, "html.parser"))
-        except Exception:
-            link = None
+        except Exception as exc:
+            print(f"Menu page extraction skipped: {str(exc)[:160]}", flush=True)
         if not items and link and urlparse(link).netloc.lower().endswith("square.site"):
             rendered_items = browser_menu_items(link)
             if rendered_items:
-                items, src = rendered_items, "browser"
-        if not items and link:
-            src = "link"
+                items, source = rendered_items, "browser"
+
     if not items:
-        pdfs = list(dict.fromkeys(urljoin(base, a["href"]) for page in pages for a in page.find_all("a", href=True) if a["href"].lower().split("?")[0].endswith(".pdf") and "menu" in a["href"].lower()))
-        imgs = list(dict.fromkeys(urljoin(base, image.get("src")) for page in pages for image in page.find_all("img") if image.get("src") and re.search(r"menu", image["src"] + (image.get("alt") or ""), re.I) and re.search(r"\.(jpe?g|png|webp)", image["src"], re.I)))
-        for url, mime in [(value, "application/pdf") for value in pdfs[:2]] + [(value, "image/jpeg") for value in imgs[:2]]:
-            data, content_type = media.dl(url)
-            items = media.gemini_menu(data, "application/pdf" if mime == "application/pdf" else (content_type.split(";")[0] or mime))
-            if len(items) >= 5:
-                src = "ai"
-                link = link or url
-                break
-            items = []
-        if not items and pdfs and not link:
-            link, src = pdfs[0], "link"
-    return items, link, src
+        pdfs = list(dict.fromkeys(
+            urljoin(base, anchor["href"])
+            for page in pages for anchor in page.find_all("a", href=True)
+            if anchor["href"].lower().split("?")[0].endswith(".pdf")
+            and re.search(r"menu|food|drink", anchor.get_text(" ", strip=True) + " " + anchor["href"], re.I)
+        ))
+        for pdf_url in pdfs[:2]:
+            data, _ = media.dl(pdf_url)
+            if not data:
+                continue
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(io.BytesIO(data))
+                pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+                pdf_items = menu_text(pdf_text)
+                if pdf_items:
+                    items, source, link = pdf_items, "pdf_text", link or pdf_url
+                    break
+            except Exception as exc:
+                print(f"Text PDF extraction unavailable: {str(exc)[:160]}", flush=True)
+        if not items and pdfs:
+            link = link or pdfs[0]
+            source = "link"
+
+    # Image-only/PDF-only menus remain linked for a prospect to inspect; never invent their prices.
+    if not items and source == "none" and link:
+        source = "link"
+    return suppress_ambiguous_menu_prices(items), link, source
 
 def hours_of(biz, text):
     day_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -421,7 +457,7 @@ def photos_of(soup, base, folder):
         if im is None: continue
         h = media.ahash(im)
         if any(sum(x != y for x, y in zip(h, o)) <= 5 for o in hashes): continue
-        lb = media.label(im); hashes.append(h)
+        lb = media.label(im) if os.getenv("ENABLE_IMAGE_AI_LABELING") == "1" else ""; hashes.append(h)
         if lb not in ("graphic", "logo"): good.append((lb, im))
     pr = {"food": 0, "interior": 1, "exterior": 2, "drink": 3, "": 4, "people": 6}; good.sort(key=lambda x: (pr.get(x[0], 5), -x[1].width * x[1].height))
     ppl = [x for x in good if x[0] == "people"]; good = [x[1] for x in good if x[0] != "people"] + [x[1] for x in ppl[:1]]; out = []
@@ -444,7 +480,20 @@ def process(r, folder):
     title = soup.title.get_text(" ", strip=True) if soup.title else ""
     # Classify from public website identity, not menu extraction. This is a sales concept.
     niche_kind, q, classification = classify_business(name, title, about, headings, [], schema_types)
-    items, menu_url, msrc = concept_menu(niche_kind), None, "illustrative_concept"
+    items, menu_url, msrc = get_menu(soup, base)
+    items = suppress_ambiguous_menu_prices(items)
+    for item in items:
+        item["is_illustrative"] = False
+    if len(items) < 5:
+        sample_items = concept_menu(niche_kind)
+        existing_names = {str(item.get("name", "")).casefold() for item in items}
+        for sample in sample_items:
+            if len(items) >= 8:
+                break
+            if sample["name"].casefold() not in existing_names:
+                items.append(sample)
+                existing_names.add(sample["name"].casefold())
+        msrc = "mixed" if any(not item.get("is_illustrative") for item in items) else "illustrative_concept"
     kind = {"cafe": "coffee", "fastfood": "grill"}.get(niche_kind, niche_kind)
     if os.getenv("DESIGN_MODE") == "library" and artdir.KEY: kind = library.classify(name, about, items, kind)
     lg = biz.get("logo"); lg = lg.get("url") if isinstance(lg, dict) else lg
@@ -459,7 +508,7 @@ def process(r, folder):
             if len(ph) >= 6: break
             b, _ = media.dl(link); im = media.photo(b) if b else None
             if im: media.save(im, f"{folder}/img/s{n}.jpg"); ph.append(f"img/s{n}.jpg")
-        video, poster = media.pexels_video(q)
+        video, poster = media.pexels_video(q) if os.getenv("ENABLE_PEXELS_VIDEO") == "1" else (None, None)
     seed = sum(map(ord, os.path.basename(folder))); lib = f"{OUT}/_stock/{kind}"
     if os.path.isdir(lib):
         pics = sorted(f for f in os.listdir(lib) if re.search(r"\.(jpe?g|png|webp)$", f, re.I)); vids = sorted(f for f in os.listdir(lib) if f.lower().endswith(".mp4"))
@@ -487,7 +536,9 @@ def process(r, folder):
     return d, info, msrc, own, "ok" if not flags else "check: " + ", ".join(flags), html
 def main(src):
     rows = list(csv.DictReader(open(src, encoding="utf-8-sig"))); done = {}
-    if os.path.exists(RES): done = {r["Website"]: r for r in csv.DictReader(open(RES, encoding="utf-8"))}
+    if os.path.exists(RES):
+        with open(RES, encoding="utf-8-sig", newline="") as handle:
+            done = {r["Website"]: r for r in csv.DictReader(handle) if r.get("Website")}
     for r in done.values(): r["batch"] = r.get("batch") or "1"
     USED.update(r.get("theme") for r in done.values() if r.get("theme") in artdir.DIRS)
     n_b = max([int(r["batch"]) for r in done.values()] or [0]) + 1; batch = []; used = {r.get("site_path") for r in done.values()}
@@ -499,7 +550,7 @@ def main(src):
         try:
             d, info, msrc, own, qa, html = process(r, f"{OUT}/{s}"); perf, seo, iss, fix = audit(r["Website"], get(r["Website"]).text)
             res.update({"fetch_status": "ok", "template": d["kind"], "theme": info["theme"], "hero_style": info["hero"], "site_path": f"/{s}/", "site_url": f"{BASE}/{s}/" if BASE else "", "audit_perf": perf, "audit_seo": seo,
-                        "audit_issues": " | ".join(iss), "improvements_made": " | ".join(fix + ["Premium branded concept website with illustrative sample menu"]), "menu_source": msrc, "menu_is_illustrative": True, "own_photos": own, "logo_found": bool(d["logo"]), "address_found": bool(d["address"]), "qa_flag": qa, "ai_score": info.get("ai_score", ""), "ai_provider": info.get("ai_provider", ""), "ai_model": info.get("ai_model", ""), "template_id": info.get("template_id", ""), "template_status": info.get("template_status", ""), "pitch_grade": d["grade"], "pitch_points": d["pts"]})
+                        "audit_issues": " | ".join(iss), "improvements_made": " | ".join(fix + ["Premium branded concept website with illustrative sample menu"]), "menu_source": msrc, "menu_is_illustrative": any(item.get("is_illustrative") for item in d["menu"]), "menu_item_count": len(d["menu"]), "verified_menu_item_count": sum(not item.get("is_illustrative") for item in d["menu"]), "priced_menu_item_count": sum(bool(str(item.get("price") or "").strip()) and not item.get("is_illustrative") for item in d["menu"]), "menu_url": menu_url or "", "own_photos": own, "logo_found": bool(d["logo"]), "address_found": bool(d["address"]), "qa_flag": qa, "ai_score": info.get("ai_score", ""), "ai_provider": info.get("ai_provider", ""), "ai_model": info.get("ai_model", ""), "template_id": info.get("template_id", ""), "template_status": info.get("template_status", ""), "pitch_grade": d["grade"], "pitch_points": d["pts"]})
         except Exception as ex: res.update({"fetch_status": f"failed: {str(ex)[:80]}", "qa_flag": "needs manual build"})
         res.update({"review_status": "pending", "email_status": "", "batch": str(n_b), "live_status": ""}); done[r["Website"]] = res; batch.append(res); print(name, res["fetch_status"], res.get("qa_flag")); time.sleep(2)
     allr = list(done.values()); cols = list(dict.fromkeys(c for r in allr for c in r)); d = os.path.dirname(RES) or "."; os.makedirs(d, exist_ok=True)
