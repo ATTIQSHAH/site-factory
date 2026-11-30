@@ -162,9 +162,18 @@ def suppress_ambiguous_menu_prices(items):
 
 
 def select_leads(rows, only_website="", done=None):
-    """Select exact target URL when requested; normal runs skip completed leads."""
+    """Select exact target URL; skip only leads already generated successfully."""
     completed = done if done is not None else {}
-    candidates = [row for row in rows if row.get("Website")]
+    candidates, seen = [], set()
+    for row in rows:
+        website = str(row.get("Website") or "").strip()
+        if not website:
+            continue
+        normalized = website.rstrip("/").lower()
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        candidates.append(row)
     if only_website:
         target = only_website.strip().rstrip("/").lower()
         matches = [row for row in candidates if row["Website"].strip().rstrip("/").lower() == target]
@@ -172,7 +181,14 @@ def select_leads(rows, only_website="", done=None):
             raise ValueError(f"ONLY_WEBSITE must match exactly one lead; found {len(matches)} for {only_website}")
         completed.pop(matches[0]["Website"], None)
         return matches
-    return [row for row in candidates if row["Website"] not in completed]
+    return [
+        row for row in candidates
+        if not (
+            completed.get(row["Website"], {}).get("fetch_status") == "ok"
+            and completed.get(row["Website"], {}).get("site_path")
+        )
+    ]
+
 def menu_text(h):
     soup = BeautifulSoup(h, "html.parser")
     for node in soup(["script", "style", "nav", "footer", "header"]): node.decompose()
