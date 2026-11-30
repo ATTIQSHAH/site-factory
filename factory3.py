@@ -59,13 +59,13 @@ def apply_concept_menu(document, business):
     else:
         note.string = "Menu items were extracted from the business's public website or linked menu. Confirm current availability and prices with the business."
 
-    layout = menu_section.select_one(".menu-layout, .menu-groups, .menu, .menu-cards, .menu-section")
+    layout = menu_section.select_one(".menu-layout, .menu-groups, .menu, .menu-cards, .menu-grid, .menu-section")
     if layout is None:
         layout = soup.new_tag("div", attrs={"class": "menu-layout"})
         menu_section.append(layout)
     existing = {
         x.get_text(" ", strip=True).casefold()
-        for x in menu_section.select(".menu-item-title, .menu-card h3, .menu-card h4")
+        for x in menu_section.select(".menu-item-title, .menu-item-name, .menu-card h3, .menu-card h4")
     }
     for item in items:
         name = str(item.get("name", "")).strip()
@@ -85,7 +85,7 @@ def apply_concept_menu(document, business):
 
     item_map = {str(item.get("name", "")).strip().casefold(): item for item in items}
     for card in menu_section.select(".menu-card"):
-        title_node = card.select_one(".menu-item-title, h3, h4")
+        title_node = card.select_one(".menu-item-title, .menu-item-name, h3, h4")
         title_text = title_node.get_text(" ", strip=True).casefold() if title_node else ""
         item = item_map.get(title_text)
         if item:
