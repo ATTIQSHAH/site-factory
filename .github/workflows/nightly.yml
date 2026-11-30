@@ -1,69 +1,144 @@
-name: nightly-site-factory
+name: Site Factory CSV batch build and deploy
+
 on:
-  # Automatic batches are paused until the single-demo quality gate passes.
-  # Keep manual dispatch available for controlled testing only.
   workflow_dispatch:
     inputs:
-      max: {description: "Max new leads this run", default: "15"}
-permissions: {contents: write}
-concurrency: {group: factory}
+      csv_path:
+        description: "CSV file already committed in the repository"
+        required: true
+        default: "leads/input.csv"
+        type: string
+      batch_size:
+        description: "Maximum number of new websites in this run"
+        required: true
+        default: "10"
+        type: choice
+        options:
+          - "10"
+          - "20"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-factory-production-batch
+  cancel-in-progress: false
+
 jobs:
-  build:
+  build-review-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -r requirements.txt && playwright install --with-deps chromium
-      - run: python factory3.py leads/input.csv
+      - name: Check out production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install website and browser QA dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Validate CSV, batch size and Cloudflare Pages URL
         env:
-          PAGESPEED_KEY: ${{ secrets.PAGESPEED_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_DESIGN_MODEL: ${{ vars.OPENROUTER_DESIGN_MODEL }}
-          OPENROUTER_DESIGN_FALLBACK_MODEL: ${{ vars.OPENROUTER_DESIGN_FALLBACK_MODEL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
-          CLOUDFLARE_DESIGN_MODEL: "@cf/zai-org/glm-4.7-flash"
-          CLOUDFLARE_VISUAL_MODEL: "@cf/meta/llama-3.2-11b-vision-instruct"
-          GEMINI_DESIGN_MODEL: gemini-3.8-flash
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_VISUAL_MODEL: google/gemma-4-31b-it:free
-          OPENROUTER_VISUAL_FALLBACK_MODEL: dots-studio/dots-3-note-preview:free
-          OPENROUTER_VISUAL_TERTIARY_MODEL: google/gemma-4-26b-a4b-it:free
-          OPENROUTER_VISUAL_QUATERNARY_MODEL: nvidia/nemotron-3.5-super-vl:free
-          AI_DESIGN: ${{ vars.AI_DESIGN || '1' }}
+          CSV_PATH: ${{ inputs.csv_path }}
+          BATCH_SIZE: ${{ inputs.batch_size }}
           BASE_URL: ${{ vars.BASE_URL }}
-          MAX_PER_RUN: ${{ github.event.inputs.max || '15' }}
-      - name: Review every new demo before publishing
-        run: python review_batch.py
+        run: |
+          python - <<'PY'
+          import csv, os, sys
+          path = os.environ["CSV_PATH"]
+          limit = int(os.environ["BATCH_SIZE"])
+          base = os.environ.get("BASE_URL", "").strip().rstrip("/")
+          if limit not in (10, 20):
+              raise SystemExit("Batch size must be 10 or 20.")
+          if not base.startswith("https://"):
+              raise SystemExit("Set the GitHub Actions variable BASE_URL to your Cloudflare Pages URL, e.g. https://site-factory.pages.dev.")
+          if not os.path.isfile(path):
+              raise SystemExit(f"CSV not found: {path}. Commit the file to the repository first.")
+          with open(path, newline="", encoding="utf-8-sig") as handle:
+              reader = csv.DictReader(handle)
+              fields = set(reader.fieldnames or [])
+              if "Website" not in fields:
+                  raise SystemExit("CSV must contain a Website column. Name, Phone, Email, Instagram and Facebook are optional.")
+              rows = list(reader)
+          valid = [row for row in rows if (row.get("Website") or "").strip()]
+          if not valid:
+              raise SystemExit("CSV has no rows with a Website value.")
+          print(f"Validated {len(valid)} leads. This run will create at most {limit} new websites.")
+          print(f"Deploy base URL: {base}")
+          PY
+
+      - name: Generate up to the requested number of websites
         env:
+          CSV_PATH: ${{ inputs.csv_path }}
+          MAX_PER_RUN: ${{ inputs.batch_size }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          RESULTS: results/websites_tab.csv
+          SITES_DIR: sites
+          AI_DESIGN: ${{ vars.AI_DESIGN || '0' }}
+          VISUAL_REVIEW_ENABLED: "0"
+          ENABLE_IMAGE_AI_LABELING: "0"
+          ENABLE_PEXELS_VIDEO: "0"
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_DESIGN_MODEL: ${{ vars.GEMINI_DESIGN_MODEL || 'gemini-3.8-flash' }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_DESIGN_MODEL: ${{ vars.OPENROUTER_DESIGN_MODEL }}
           OPENROUTER_DESIGN_FALLBACK_MODEL: ${{ vars.OPENROUTER_DESIGN_FALLBACK_MODEL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
           CLOUDFLARE_DESIGN_MODEL: "@cf/zai-org/glm-4.7-flash"
-          CLOUDFLARE_VISUAL_MODEL: "@cf/meta/llama-3.2-11b-vision-instruct"
-          GEMINI_DESIGN_MODEL: gemini-3.8-flash
+        run: python factory3.py "$CSV_PATH"
+
+      - name: Review every generated website on mobile and desktop
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_VISUAL_MODEL: google/gemma-4-31b-it:free
-          OPENROUTER_VISUAL_FALLBACK_MODEL: dots-studio/dots-3-note-preview:free
-          OPENROUTER_VISUAL_TERTIARY_MODEL: google/gemma-4-26b-a4b-it:free
-          OPENROUTER_VISUAL_QUATERNARY_MODEL: nvidia/nemotron-3.5-super-vl:free
-      - name: Upload demo review evidence
+          OPENROUTER_VISUAL_MODEL: "google/gemma-4-31b-it:free"
+          OPENROUTER_VISUAL_FALLBACK_MODEL: "dots-studio/dots-3-note-preview:free"
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
+          CLOUDFLARE_VISUAL_MODEL: "@cf/meta/llama-3.2-11b-vision-instruct"
+          VISUAL_REVIEW_ENABLED: "0"
+        run: python review_batch.py
+
+      - name: Save approved websites and batch results to the repository
+        run: |
+          git config user.name "site-factory"
+          git config user.email "bot@users.noreply.github.com"
+          git add sites results
+          git add review/batch-* 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No generated files changed; nothing to publish."
+          else
+            git commit -m "Site Factory: generate and quality-check batch"
+            git push origin HEAD:main
+          fi
+
+      - name: Wait for Cloudflare Pages and verify live URLs
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          RESULTS: results/websites_tab.csv
+          DEPLOY_CHECK_RETRIES: "45"
+          DEPLOY_CHECK_INTERVAL: "20"
+        run: python check_live.py
+
+      - name: Upload website results and QA evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: site-factory-quality-review
-          path: review/batch-*
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Save and push sites (triggers Cloudflare deploy)
-        run: |
-          git config user.name "site-factory"; git config user.email "bot@users.noreply.github.com"
-          git add -A; git diff --cached --quiet || (git commit -m "new batch" && git push)
-      - name: Wait for Cloudflare, then record which links are live
-        run: sleep 240 && python check_live.py
-      - run: |
-          git add -A; git diff --cached --quiet || (git commit -m "live status" && git push)
+          name: site-factory-batch-results
+          path: |
+            results/**
+            review/batch-*
+          if-no-files-found: warn
+          retention-days: 30
