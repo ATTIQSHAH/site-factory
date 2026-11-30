@@ -83,6 +83,14 @@ def apply_concept_menu(document, business):
         layout.append(card)
         existing.add(name.casefold())
 
+    item_map = {str(item.get("name", "")).strip().casefold(): item for item in items}
+    for card in menu_section.select(".menu-card"):
+        title_node = card.select_one(".menu-item-title, h3, h4")
+        title_text = title_node.get_text(" ", strip=True).casefold() if title_node else ""
+        item = item_map.get(title_text)
+        if item:
+            card["data-menu-item-provenance"] = "illustrative" if item.get("is_illustrative") else "verified"
+
     if soup.title is None:
         title = soup.new_tag("title")
         title.string = business.get("name", "Business") + " — Website Preview"
