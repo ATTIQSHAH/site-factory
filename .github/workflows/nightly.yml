@@ -52,6 +52,9 @@ jobs:
           CSV_PATH: ${{ inputs.csv_path }}
           BATCH_SIZE: ${{ inputs.batch_size }}
           BASE_URL: ${{ vars.BASE_URL }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           python - <<'PY'
@@ -61,8 +64,15 @@ jobs:
           base = os.environ.get("BASE_URL", "").strip().rstrip("/")
           if limit not in (10, 20):
               raise SystemExit("Batch size must be 10 or 20.")
+          project = os.environ.get("PROJECT_NAME", "").strip()
+          account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+          pages_token = os.environ.get("CLOUDFLARE_PAGES_API_TOKEN", "").strip()
           if not base.startswith("https://"):
-              raise SystemExit("Set the GitHub Actions variable BASE_URL to your Cloudflare Pages URL, e.g. https://site-factory.pages.dev.")
+              raise SystemExit("Set the GitHub Actions variable BASE_URL to the Pages public URL, e.g. https://site-factory.pages.dev.")
+          if not project:
+              raise SystemExit("Set the GitHub Actions variable CLOUDFLARE_PAGES_PROJECT_NAME to the Direct Upload Pages project name.")
+          if not account or not pages_token:
+              raise SystemExit("Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_PAGES_API_TOKEN. The API token needs Account > Cloudflare Pages > Edit.")
           if not os.environ.get("PEXELS_API_KEY", "").strip():
               raise SystemExit("Add PEXELS_API_KEY in GitHub Actions secrets. It provides relevant fallback photos when a business website does not expose enough usable photos.")
           if not os.path.isfile(path):
@@ -141,12 +151,25 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Wait for Cloudflare Pages and verify live URLs
+      - name: Deploy the complete site collection to Cloudflare Pages (Direct Upload)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          npx --yes wrangler@4 pages deploy sites \
+            --project-name "$PROJECT_NAME" \
+            --branch main \
+            --commit-hash "$GITHUB_SHA" \
+            --commit-message "Site Factory batch $GITHUB_RUN_NUMBER"
+
+      - name: Verify deployed live URLs and page quality
         env:
           BASE_URL: ${{ vars.BASE_URL }}
           RESULTS: results/websites_tab.csv
           DEPLOY_CHECK_RETRIES: "45"
           DEPLOY_CHECK_INTERVAL: "20"
+          DEPLOY_CHECK_WORKERS: "12"
         run: python check_live.py
 
       - name: Upload website results and QA evidence
