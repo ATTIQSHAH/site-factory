@@ -2,7 +2,7 @@ name: Fluff Bake Bar isolated demo review
 
 on:
   push:
-    branches: [production-hardening, production-rebuild]
+    branches: [production-hardening, production-rebuild, 'feature/**']
     paths:
       - "factory3.py"
       - "business_intel.py"
@@ -83,6 +83,7 @@ jobs:
           OPENROUTER_VISUAL_FALLBACK_MODEL: dots-studio/dots-3-note-preview:free
           OPENROUTER_VISUAL_TERTIARY_MODEL: google/gemma-4-26b-a4b-it:free
           OPENROUTER_VISUAL_QUATERNARY_MODEL: nvidia/nemotron-3.5-super-vl:free
+          VISUAL_REVIEW_ENABLED: "1"
           AI_DESIGN: "1"
           BASE_URL: ""
           RESULTS: results/fluff-demo-results.csv
@@ -104,6 +105,7 @@ jobs:
           OPENROUTER_VISUAL_FALLBACK_MODEL: dots-studio/dots-3-note-preview:free
           OPENROUTER_VISUAL_TERTIARY_MODEL: google/gemma-4-26b-a4b-it:free
           OPENROUTER_VISUAL_QUATERNARY_MODEL: nvidia/nemotron-3.5-super-vl:free
+          VISUAL_REVIEW_ENABLED: "1"
 
       - name: Upload generated demo and review evidence
         if: always()
