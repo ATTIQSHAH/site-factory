@@ -39,6 +39,28 @@ class LeadTargetingTests(unittest.TestCase):
         self.assertEqual(len(soup.select(".menu-source-note")), 1)
         self.assertEqual(len(soup.select(".concept-menu-disclaimer")), 0)
 
+    def test_existing_menu_provenance_note_is_reused_not_duplicated(self):
+        from bs4 import BeautifulSoup
+        html = (
+            '<html><head></head><body><section id="menu">'
+            '<p class="section-intro">Menu items and listed prices were found on the business public menu. '
+            'Please confirm current availability with the business.</p>'
+            '<div class="menu-groups"><div class="menu-layout"></div></div>'
+            '</section></body></html>'
+        )
+        menu = [
+            {"name": f"Verified item {i}", "price": f"$ {i + 3}.00", "is_illustrative": False}
+            for i in range(5)
+        ]
+        result = apply_concept_menu(html, {"name": "Test Cafe", "menu": menu})
+        soup = BeautifulSoup(result, "html.parser")
+        notes = soup.select("#menu .menu-source-note, #menu .concept-menu-disclaimer")
+        self.assertEqual(len(notes), 1)
+        self.assertIn("section-intro", notes[0].get("class", []))
+        self.assertIn("menu-source-note", notes[0].get("class", []))
+        self.assertEqual(len(soup.select("#menu .menu-card")), 5)
+        self.assertIn("Confirm current availability", notes[0].get_text(" ", strip=True))
+
     def test_existing_menu_grid_is_reused_without_duplicate_source_items(self):
         from bs4 import BeautifulSoup
         html = (
