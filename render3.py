@@ -169,13 +169,15 @@ def build3(d):
     story_photo_markup = f'<div class="story-photo-frame"><img src="{E(story_photo_src)}" alt="{n}"></div>' if story_photo_src else '<div class="story-photo-frame" aria-hidden="true"></div>'
     hero_note = ""  # Avoid a generic placeholder panel; let the real business photography carry the hero.
     has_illustrative_menu = any(item.get("is_illustrative") for item in d.get("menu", []))
-    has_verified_menu = any(not item.get("is_illustrative") for item in d.get("menu", []))
+    verified_items = [item for item in d.get("menu", []) if not item.get("is_illustrative")]
+    has_verified_menu = bool(verified_items)
+    has_verified_prices = any(str(item.get("price") or "").strip() for item in verified_items)
     if has_illustrative_menu and has_verified_menu:
         menu_intro = "Some menu items and prices are sourced from the business website; additional items are illustrative suggestions. Confirm current details with the business."
     elif has_illustrative_menu:
         menu_intro = "Illustrative menu ideas for this website preview. Confirm actual offerings and prices with the business."
     elif has_verified_menu:
-        menu_intro = "Menu items and displayed prices are taken from the business's public menu source. Confirm current availability with the business."
+        menu_intro = ("Menu items and displayed prices are taken from the business's public menu source. Confirm current availability with the business." if has_verified_prices else "Menu items were found on the business's public menu source. Confirm current offerings and prices with the business.")
     else:
         menu_intro = "Contact the business for current menu information."
     map_frame = (f'<div class="map-frame map-card"><span class="map-card-kicker">Find us</span><div><h3>Make your way to {n}</h3><p class="map-card-address">{E(d["address"])}</p></div><a class="btn-main" href="{dirn}" target="_blank" rel="noopener">Open in Google Maps</a></div>' if d.get("address") else "")
