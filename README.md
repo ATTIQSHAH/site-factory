@@ -43,4 +43,4 @@ The normal batch route uses handcrafted templates with AI design disabled by def
 - [Production readiness policy](PRODUCTION_READINESS.md) — content integrity, quality gate and release rules.
 - [AI providers and cost controls](AI_PROVIDERS.md) — optional provider setup and model restrictions.
 
-The batch workflow requires the Pages API token, Cloudflare account ID, Pages project name, public `BASE_URL`, and Pexels API key documented in the deployment guide.
+The batch workflow requires the Pages API token, Cloudflare account ID, Pages project name and public `BASE_URL` documented in the deployment guide. A Pexels key is optional; first-party business photos are preferred.
