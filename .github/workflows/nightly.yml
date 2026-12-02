@@ -73,8 +73,8 @@ jobs:
               raise SystemExit("Set the GitHub Actions variable CLOUDFLARE_PAGES_PROJECT_NAME to the Direct Upload Pages project name.")
           if not account or not pages_token:
               raise SystemExit("Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_PAGES_API_TOKEN. The API token needs Account > Cloudflare Pages > Edit.")
-          if not os.environ.get("PEXELS_API_KEY", "").strip():
-              raise SystemExit("Add PEXELS_API_KEY in GitHub Actions secrets. It provides relevant fallback photos when a business website does not expose enough usable photos.")
+          # Pexels fallback is optional. First-party business photos remain preferred.
+          # Pexels has paused issuing new API keys, so missing keys must not block builds.
           if not os.path.isfile(path):
               raise SystemExit(f"CSV not found: {path}. Commit the file to the repository first.")
           with open(path, newline="", encoding="utf-8-sig") as handle:
