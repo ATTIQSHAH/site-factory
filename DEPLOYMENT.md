@@ -27,7 +27,7 @@ The workflow uses Direct Upload rather than relying on a Cloudflare Git build. C
 3. In GitHub, open **Settings → Secrets and variables → Actions → Secrets** and add:
    - `CLOUDFLARE_PAGES_API_TOKEN`: the Pages deployment API token.
    - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
-   - `PEXELS_API_KEY`: a Pexels API key for free-tier stock-photo fallback when the business website does not expose enough usable photos.
+   - No Pexels key is required. Pexels has paused issuing new API keys; first-party photos from each business website are still used when available. Without an existing Pexels key, stock-photo fallback is simply skipped.
 4. Open **Settings → Secrets and variables → Actions → Variables** and add:
    - `CLOUDFLARE_PAGES_PROJECT_NAME`: the exact Direct Upload Pages project name.
    - `BASE_URL`: the public project origin, for example `https://site-factory.pages.dev` (no trailing slash).
@@ -83,7 +83,7 @@ The generator attempts menu extraction from the business homepage, linked menu/o
 
 When fewer than five real menu items can be verified, the design may include clearly labelled illustrative suggestions. Those items have no invented prices. If the original menu is only available as an image or an unextractable PDF, the page links to that source instead of fabricating items or prices.
 
-Business logos, name, contact details, brand photos, social links, addresses and opening hours are used only when supplied by the CSV or supported by the first-party website. Pexels is a fallback for photography, not a source of business facts.
+Business logos, name, contact details, brand photos, social links, addresses and opening hours are used only when supplied by the CSV or supported by the first-party website. Pexels is an optional fallback for photography, not a source of business facts; the workflow does not require a Pexels key.
 
 ## Temporary pitch-site policy
 
