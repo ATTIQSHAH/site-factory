@@ -67,7 +67,14 @@ def main():
                   const heroCta=document.querySelector('.hero .btn, .hero .btn-main, .hero .nav-cta');
                   const overlap=!!(bar && heroCta && getComputedStyle(bar).display!=='none' && getComputedStyle(bar).position==='fixed' &&
                     rect(heroCta).y+rect(heroCta).h > window.innerHeight-rect(bar).h && rect(heroCta).y < window.innerHeight);
-                  const sources=[...document.images].map(i=>i.currentSrc||i.src).filter(Boolean);
+                  // Reusing a brand logo in the header and footer is normal branding,
+                  // not a repeated content photograph. Check repetition among content images only.
+                  const contentImages=[...document.images].filter(i => {
+                    const label=(i.alt||"")+" "+(typeof i.className==="string"?i.className:"");
+                    return !i.closest("header,footer,nav,.brand,.logo,.site-logo,.nav,.footer") &&
+                      !/logo|wordmark|brandmark/i.test(label);
+                  });
+                  const sources=contentImages.map(i=>i.currentSrc||i.src).filter(Boolean);
                   const duplicates=sources.filter((src,i)=>sources.indexOf(src)!==i);
                   return {
                     horizontal_overflow: document.documentElement.scrollWidth > window.innerWidth+2,
