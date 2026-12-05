@@ -210,6 +210,7 @@ def select_leads(rows, only_website="", done=None):
         if not (
             completed.get(row["Website"], {}).get("fetch_status") == "ok"
             and completed.get(row["Website"], {}).get("site_path")
+            and completed.get(row["Website"], {}).get("review_status") != "failed"
         )
     ]
 
@@ -581,7 +582,13 @@ def main(src):
             done = {r["Website"]: r for r in csv.DictReader(handle) if r.get("Website")}
     for r in done.values(): r["batch"] = r.get("batch") or "1"
     USED.update(r.get("theme") for r in done.values() if r.get("theme") in artdir.DIRS)
-    n_b = max([int(r["batch"]) for r in done.values()] or [0]) + 1; batch = []; used = {r.get("site_path") for r in done.values()}
+    n_b = max([int(r["batch"]) for r in done.values()] or [0]) + 1; batch = []
+    # Failed QA previews may reuse their former slug when retried.
+    used = {
+        r.get("site_path") for r in done.values()
+        if r.get("fetch_status") == "ok" and r.get("site_path")
+        and r.get("review_status") != "failed"
+    }
     candidates = select_leads(rows, os.getenv("ONLY_WEBSITE", ""), done)
     if not candidates:
         raise SystemExit("No unprocessed leads with a Website URL were found in this CSV.")
