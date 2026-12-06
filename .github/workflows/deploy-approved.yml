@@ -1,0 +1,139 @@
+name: Site Factory deploy approved websites
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-factory-approved-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy-approved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out approved website files and review results
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate Cloudflare credentials and project settings
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          BASE_URL: ${{ vars.BASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          required = {
+              "CLOUDFLARE_ACCOUNT_ID": os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip(),
+              "CLOUDFLARE_PAGES_API_TOKEN": os.getenv("CLOUDFLARE_PAGES_API_TOKEN", "").strip(),
+              "CLOUDFLARE_PAGES_PROJECT_NAME": os.getenv("PROJECT_NAME", "").strip(),
+              "BASE_URL": os.getenv("BASE_URL", "").strip(),
+          }
+          missing = [name for name, value in required.items() if not value]
+          if missing:
+              raise SystemExit("Missing GitHub Actions settings: " + ", ".join(missing))
+          if not required["BASE_URL"].startswith("https://"):
+              raise SystemExit("BASE_URL must be an HTTPS Pages origin.")
+          print("Cloudflare deployment settings are present.")
+          PY
+
+      - name: Prepare a clean deployment folder from quality-approved leads only
+        run: |
+          python - <<'PY'
+          import csv, shutil
+          from pathlib import Path
+
+          results = Path("results/websites_tab.csv")
+          source_root = Path("sites").resolve()
+          output = Path("deploy-sites")
+          if not results.is_file():
+              raise SystemExit("Missing results/websites_tab.csv")
+          if output.exists():
+              shutil.rmtree(output)
+          output.mkdir(parents=True)
+
+          with results.open(encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          approved = [
+              row for row in rows
+              if (row.get("review_status") or "").strip().lower() == "passed"
+              and (row.get("site_path") or "").strip()
+          ]
+          if not approved:
+              raise SystemExit("No quality-approved websites are recorded in results/websites_tab.csv")
+
+          copied = []
+          for row in approved:
+              relative = row["site_path"].strip("/")
+              source = (source_root / relative).resolve()
+              if source_root not in source.parents:
+                  raise SystemExit(f"Unsafe site path for {row.get('Name')}: {relative}")
+              if not (source / "index.html").is_file():
+                  raise SystemExit(f"Approved site is missing index.html: {relative}")
+              destination = output / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copytree(source, destination)
+              copied.append((row.get("Name", relative), relative))
+
+          print(f"Prepared {len(copied)} quality-approved websites for deployment:")
+          for name, path in copied:
+              print(f"- {name}: /{path}/")
+          PY
+
+      - name: Validate Cloudflare Pages file-count and asset-size limits
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("deploy-sites")
+          files = [path for path in root.rglob("*") if path.is_file()]
+          if not files:
+              raise SystemExit("Deployment folder is empty.")
+          if len(files) > 20000:
+              raise SystemExit(f"Cloudflare Pages file limit exceeded: {len(files)}")
+          oversized = [(str(path), path.stat().st_size) for path in files if path.stat().st_size > 25 * 1024 * 1024]
+          if oversized:
+              raise SystemExit("Assets over 25 MiB: " + ", ".join(name for name, _ in oversized[:10]))
+          print(f"Validated {len(files)} files for deployment.")
+          PY
+
+      - name: Deploy the approved site collection to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          npx --yes wrangler@4 pages deploy deploy-sites \
+            --project-name "$PROJECT_NAME" \
+            --branch main \
+            --commit-hash "$GITHUB_SHA" \
+            --commit-message "Deploy QA-approved Site Factory websites"
+
+      - name: Verify only quality-approved live websites
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          RESULTS: results/websites_tab.csv
+          VERIFY_APPROVED_ONLY: "1"
+          DEPLOY_CHECK_RETRIES: "30"
+          DEPLOY_CHECK_INTERVAL: "10"
+          DEPLOY_CHECK_WORKERS: "12"
+        run: |
+          python -m pip install -r requirements.txt
+          python check_live.py
+
+      - name: Upload deployment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-factory-approved-deployment-results
+          path: |
+            results/websites_tab.csv
+            results/live_leads.csv
+            results/needs_review.csv
+            results/not_live_leads.csv
+          if-no-files-found: warn
+          retention-days: 30
