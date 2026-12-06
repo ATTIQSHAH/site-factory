@@ -1,6 +1,5 @@
 """Build Cloudflare Pages output from websites that passed offline review."""
 import csv
-import html
 import shutil
 from pathlib import Path, PurePosixPath
 
