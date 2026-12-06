@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="noindex" name="robots"/>
+<title>Southern Roots Vegan Bakery</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<style>
+    :root {
+      --bg: #f8f8f7;
+      --surface: #ffffff;
+      --surface-subtle: #f0f0ee;
+      --text-main: #181817;
+      --text-muted: #6e6e6b;
+      --border: #e3e3e0;
+      --accent: #8c734b;
+      --accent-hover: #735d39;
+      --font-base: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-base);
+      font-weight: 400;
+      line-height: 1.6;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 72px;
+    }
+
+    @media (min-width: 769px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
+
+    /* Concept bar */
+    .concept-bar {
+      background: #181817;
+      color: #eeecea;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 7px 16px;
+      font-weight: 500;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .nav-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand-title {
+      font-size: clamp(14px, 2vw, 17px);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--text-main);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 11px 20px;
+      text-decoration: none;
+      min-height: 44px;
+      border: 1px solid var(--text-main);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+      border-color: var(--text-main);
+      color: var(--text-main);
+    }
+
+    /* Layout grid */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 48px 0 64px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    @media (min-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1.1fr 1fr;
+        gap: 64px;
+      }
+    }
+
+    .hero-text-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: clamp(28px, 5vw, 56px);
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .hero-heading {
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.15;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      color: var(--text-main);
+    }
+
+    .hero-description {
+      font-size: clamp(14px, 1.5vw, 16px);
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-figure {
+      position: relative;
+      background: var(--surface-subtle);
+    }
+
+    .hero-image {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .figure-caption {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 10px 0 0;
+      display: block;
+    }
+
+    /* Overview Section */
+    .editorial-section {
+      border-top: 1px solid var(--border);
+      padding: clamp(48px, 7vw, 96px) 0;
+    }
+
+    .section-header {
+      margin-bottom: 48px;
+    }
+
+    .section-eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .editorial-cols {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 768px) {
+      .editorial-cols {
+        grid-template-columns: 1.2fr 1fr;
+        gap: 64px;
+      }
+    }
+
+    .body-copy {
+      font-size: clamp(15px, 1.8vw, 17px);
+      line-height: 1.7;
+      color: var(--text-main);
+    }
+
+    .facts-list {
+      list-style: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .facts-list li {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+    }
+
+    .facts-label {
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .facts-value {
+      color: var(--text-main);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .facts-value a {
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .facts-value a:hover {
+      color: var(--accent);
+    }
+
+    /* Gallery Strict Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    @media (min-width: 600px) {
+      .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .gallery-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .gallery-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px;
+    }
+
+    .gallery-card img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-caption {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Menu Section */
+    .menu-section {
+      border-top: 1px solid var(--border);
+      padding: clamp(48px, 7vw, 96px) 0;
+      background: var(--surface);
+    }
+
+    .menu-note-box {
+      background: var(--surface-subtle);
+      border-left: 2px solid var(--accent);
+      padding: 16px 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 40px;
+      max-width: 720px;
+    }
+
+    .menu-category-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+    }
+
+    @media (min-width: 768px) {
+      .menu-category-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 64px;
+      }
+    }
+
+    .category-title {
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--text-main);
+      margin-bottom: 20px;
+    }
+
+    .menu-items-list {
+      list-style: none;
+    }
+
+    .menu-row {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .menu-item-name {
+      font-size: 15px;
+      color: var(--text-main);
+      font-weight: 400;
+    }
+
+    .menu-footer-cta {
+      margin-top: 48px;
+      text-align: center;
+      padding-top: 24px;
+    }
+
+    /* Contact & Details */
+    .contact-section {
+      border-top: 1px solid var(--border);
+      padding: clamp(48px, 7vw, 80px) 0;
+      background: var(--bg);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 768px) {
+      .contact-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .contact-box {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px;
+    }
+
+    .contact-box h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .contact-box p, .contact-box a {
+      font-size: 14px;
+      color: var(--text-main);
+      text-decoration: none;
+      line-height: 1.6;
+    }
+
+    .contact-box a:hover {
+      color: var(--accent);
+    }
+
+    .social-links {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .social-links a {
+      font-size: 13px;
+      color: var(--text-main);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 32px 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    @media (min-width: 600px) {
+      .footer-inner {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    /* Mobile Sticky Bar */
+    .mobile-bar {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .mobile-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+      }
+
+      .mobile-bar a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 10px;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        text-decoration: none;
+        font-weight: 500;
+        min-height: 48px;
+      }
+
+      .mobile-bar .bar-call {
+        background: var(--surface);
+        color: var(--text-main);
+        border-right: 1px solid var(--border);
+      }
+
+      .mobile-bar .bar-order {
+        background: var(--text-main);
+        color: #ffffff;
+      }
+    }
+  </style>
+<meta content="Southern Roots Vegan Bakery website preview with a menu, photos and contact information. Confirm current details with the business." name="description"/><style>.concept-menu-disclaimer,.menu-source-note{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:1rem!important;align-items:stretch}@media(max-width:600px){#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{grid-template-columns:minmax(0,1fr)!important}}</style></head>
+<body>
+<!-- Demo Notice Bar -->
+<aside class="concept-bar">
+    Demo website concept for Southern Roots Vegan Bakery
+  </aside>
+<!-- Primary Navigation -->
+<header>
+<div class="nav-container">
+<a class="brand-title" href="#">Southern Roots Vegan Bakery</a>
+<div class="nav-actions">
+<a class="nav-link" href="tel:2102799414">(210) 279-9414</a>
+<a class="btn" href="https://southernrootsvegan.com/collections/order-nationwide" rel="noopener" target="_blank">Order Nationwide</a>
+</div>
+</div>
+</header>
+<!-- Hero Section -->
+<main>
+<section class="hero">
+<div class="container">
+<div class="hero-grid">
+<div class="hero-text-panel">
+<span class="hero-eyebrow">Vegan Bakery</span>
+<h1 class="hero-heading">Southern Roots Vegan Bakery</h1>
+<p class="hero-description">
+              Specializing in fresh, individually-wrapped donuts, cookies, cakes, and cupcakes. Exceptional taste and moist texture delivered direct to your door, with local free delivery in San Antonio.
+            </p>
+<div class="hero-cta-group">
+<a class="btn" href="https://southernrootsvegan.com/collections/order-nationwide" rel="noopener" target="_blank">Order Online</a>
+<a class="btn btn-secondary" href="tel:2102799414">Call (210) 279-9414</a>
+</div>
+</div>
+<figure class="hero-figure">
+<img alt="Southern Roots Vegan Bakery selection" class="hero-image" src="img/p0.jpg"/>
+<figcaption class="figure-caption">Freshly packaged baked goods</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<!-- Editorial Overview -->
+<section class="editorial-section">
+<div class="container">
+<div class="section-header">
+<span class="section-eyebrow">About the Bakery</span>
+<h2 class="section-title">Plant-based baking crafted for everyone.</h2>
+</div>
+<div class="editorial-cols">
+<div>
+<p class="body-copy">
+              This vegan bakery specializes in nationwide shipping of fresh, individually-wrapped baked goods including donuts, cookies, cakes, and cupcakes. Customers praise exceptional taste, moist texture, and fast delivery. Many note non-vegans cannot tell items are vegan. Outstanding customer service with responsive communication and local free delivery in San Antonio.
+            </p>
+</div>
+<div>
+<ul class="facts-list">
+<li>
+<span class="facts-label">Specialty</span>
+<span class="facts-value">Fresh vegan baked goods</span>
+</li>
+<li>
+<span class="facts-label">Delivery</span>
+<span class="facts-value">Nationwide shipping &amp; San Antonio local delivery</span>
+</li>
+<li>
+<span class="facts-label">Packaging</span>
+<span class="facts-value">Individually-wrapped items</span>
+</li>
+<li>
+<span class="facts-label">Inquiries</span>
+<span class="facts-value"><a href="mailto:info@southernrootsvegan.com">info@southernrootsvegan.com</a></span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<!-- Visual Gallery -->
+<section class="editorial-section" style="background-color: var(--surface);">
+<div class="container">
+<div class="section-header">
+<span class="section-eyebrow">Selected Works</span>
+<h2 class="section-title">Bakery overview</h2>
+</div>
+<div class="gallery-grid">
+<div class="gallery-card">
+<img alt="Bakery creation" src="img/p1.jpg"/>
+<span class="gallery-caption">Plate 01</span>
+</div>
+<div class="gallery-card">
+<img alt="Baked pastry assortment" src="img/p2.jpg"/>
+<span class="gallery-caption">Plate 02</span>
+</div>
+<div class="gallery-card">
+<img alt="Freshly baked selections" src="img/p3.jpg"/>
+<span class="gallery-caption">Plate 03</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Menu Section -->
+<section class="menu-section">
+<div class="container">
+<div class="section-header">
+<span class="section-eyebrow">Offerings</span>
+<h2 class="section-title">Menu preview</h2>
+</div>
+<div class="menu-note-box">
+          Sample menu ideas for this website preview. Please confirm actual offerings and prices with the business.
+        </div>
+<div class="menu-category-grid">
+<!-- Bakery Favorites -->
+<div>
+<h3 class="category-title">Bakery Favorites</h3>
+<ul class="menu-items-list">
+<li class="menu-row">
+<span class="menu-item-name">Butter Croissant</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Pain au Chocolat</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Cinnamon Roll</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Sourdough Loaf</span>
+</li>
+</ul>
+</div>
+<!-- Cakes & Cookies -->
+<div>
+<h3 class="category-title">Cakes &amp; Cookies</h3>
+<ul class="menu-items-list">
+<li class="menu-row">
+<span class="menu-item-name">Chocolate Layer Cake</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Vanilla Celebration Cake</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Chocolate Chip Cookie</span>
+</li>
+<li class="menu-row">
+<span class="menu-item-name">Brownie</span>
+</li>
+</ul>
+</div>
+</div>
+<div class="menu-footer-cta">
+<a class="btn" href="https://southernrootsvegan.com/collections/order-nationwide" rel="noopener" target="_blank">Browse Complete Online Menu</a>
+</div>
+</div>
+</section>
+<!-- Contact & Details -->
+<section class="contact-section">
+<div class="container">
+<div class="contact-grid">
+<div class="contact-box">
+<h3>Direct Contact</h3>
+<p><a href="tel:2102799414">(210) 279-9414</a></p>
+<p><a href="mailto:info@southernrootsvegan.com">info@southernrootsvegan.com</a></p>
+</div>
+<div class="contact-box">
+<h3>Service Area</h3>
+<p>Free local delivery in San Antonio</p>
+<p>Fresh baked goods shipped nationwide</p>
+</div>
+<div class="contact-box">
+<h3>Social Media</h3>
+<div class="social-links">
+<a href="https://www.instagram.com/southernrootsbiz/" rel="noopener" target="_blank">Instagram</a>
+<a href="https://www.facebook.com/southernrootsbiz" rel="noopener" target="_blank">Facebook</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer>
+<div class="container footer-inner">
+<span>Southern Roots Vegan Bakery</span>
+<span>Demo website concept — San Antonio &amp; Nationwide shipping</span>
+</div>
+</footer>
+<!-- Mobile Sticky Bar -->
+<div aria-label="Quick actions" class="mobile-bar">
+<a class="bar-call" href="tel:2102799414">Call (210) 279-9414</a>
+<a class="bar-order" href="https://southernrootsvegan.com/collections/order-nationwide" rel="noopener" target="_blank">Order Online</a>
+</div>
+<section data-menu-provenance="illustrative" id="menu"><div class="concept-menu-disclaimer" role="note">Concept preview — these are illustrative menu ideas, not a confirmed current menu. Confirm actual offerings and prices with the business.</div><h2>Menu</h2><div class="menu-layout menu-grid"><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Butter Croissant</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Pain au Chocolat</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Cinnamon Roll</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Sourdough Loaf</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Chocolate Layer Cake</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Vanilla Celebration Cake</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Chocolate Chip Cookie</span></article><article class="menu-card" data-menu-item-provenance="illustrative"><span class="menu-item-title">Brownie</span></article></div></section></body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>The Grove Kitchen &amp; Gardens | Authentic Hospitality</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<style>
+:root {
+    --bg: #faf6ef;
+    --bg2: #f0e8da;
+    --ink: #241a17;
+    --mut: #6b5b54;
+    --acc: #8c2f2b;
+    --accink: #ffffff;
+    --line: rgba(36,26,23,.14);
+    --disp: 'Cormorant Garamond', Georgia, serif;
+    --body: 'Inter', system-ui, -apple-system, sans-serif;
+    --rad: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, .font-disp { font-family: var(--disp); }
+a { color: inherit; }
+
+/* Scroll Reveal */
+.rv { opacity: 0; transform: translateY(22px); transition: opacity 0.65s cubic-bezier(0.16,1,0.3,1), transform 0.65s cubic-bezier(0.16,1,0.3,1); }
+.rv.on { opacity: 1; transform: translateY(0); }
+
+/* Custom Pillar Theme CSS */
+
+        .pillar-badge { display: inline-flex; align-items: center; gap: 0.6rem; border: 1.5px solid var(--acc); color: var(--ink); background: rgba(var(--acc-rgb, 217, 119, 54), 0.08); padding: 0.45rem 1.25rem; border-radius: var(--rad); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.18em; font-weight: 700; margin-bottom: 1.25rem; }
+        .pillar-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); display: inline-block; }
+        .hero { min-height: 85vh; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 4.5rem; align-items: center; max-width: 1320px; margin: 0 auto; padding: 7.5rem 2rem 5rem; }
+        .hero-media-wrap { position: relative; border-radius: var(--rad); overflow: hidden; aspect-ratio: 4/5; box-shadow: 0 30px 60px rgba(0,0,0,0.22); border: 1px solid var(--line); }
+        .hero-media-wrap img { width: 100%; height: 100%; object-fit: cover; }
+        .hero-title { font-size: clamp(2.8rem, 5.5vw, 4.8rem); line-height: 1.08; font-weight: 400; letter-spacing: -0.02em; margin: 0.8rem 0 1.5rem; }
+        .hero-lead { font-size: 1.25rem; line-height: 1.65; color: var(--mut); margin-bottom: 2.5rem; max-width: 580px; }
+        @media (max-width: 960px) { .hero { grid-template-columns: 1fr; padding-top: 5rem; gap: 2.5rem; } .hero-media-wrap { aspect-ratio: 16/10; order: -1; } }
+        
+
+    /* Header & Navigation with guaranteed contrast matching theme background */
+    header { position: sticky; top: 0; z-index: 100; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); background: var(--bg); border-bottom: 1px solid var(--line); transition: all 0.3s; }
+    header.on { box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+    .nav-container { max-width: 1300px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1.15rem 2rem; }
+    .nav-brand { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; font-size: 1.35rem; font-weight: 700; font-family: var(--disp); color: var(--ink); }
+    .nav-menu { display: flex; list-style: none; gap: 2.2rem; align-items: center; margin: 0; padding: 0; }
+    .nav-menu a { text-decoration: none; font-size: 0.95rem; font-weight: 500; color: var(--mut); transition: color 0.2s; }
+    .nav-menu a:hover { color: var(--ink); }
+    .nav-cta { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--acc); color: var(--accink); padding: 0.65rem 1.4rem; border-radius: var(--rad); font-size: 0.88rem; font-weight: 700; text-decoration: none; transition: opacity 0.2s, transform 0.2s; }
+    .nav-cta:hover { opacity: 0.92; transform: translateY(-1px); }
+    @media (max-width: 860px) { .nav-menu { display: none; } }
+
+    /* Buttons */
+    .btn-main { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; background: var(--acc); color: var(--accink); padding: 0.95rem 2rem; border-radius: var(--rad); font-weight: 700; text-decoration: none; font-size: 1.05rem; transition: all 0.2s; border: 0; cursor: pointer; }
+    .btn-main:hover { transform: translateY(-2px); opacity: 0.95; }
+    .btn-alt { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; background: var(--bg2); color: var(--ink); padding: 0.95rem 2rem; border-radius: var(--rad); font-weight: 600; text-decoration: none; font-size: 1.05rem; border: 1px solid var(--line); transition: background 0.2s; }
+    .btn-alt:hover { background: var(--line); }
+
+    /* Sections */
+    section { padding: 6.5rem 2rem; max-width: 1280px; margin: 0 auto; }
+    .section-header { text-align: center; max-width: 680px; margin: 0 auto 3.5rem; }
+    .section-tag { text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.78rem; font-weight: 700; color: var(--acc); margin-bottom: 0.75rem; display: inline-block; }
+    .section-title { font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+    .section-intro { color: var(--mut); margin-top: 1rem; font-size: 1.15rem; line-height: 1.6; }
+
+    /* Story Section */
+    .story-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5rem; align-items: center; background: var(--bg2); padding: 4.5rem; border-radius: calc(var(--rad) * 1.5); border: 1px solid var(--line); }
+    .story-content { font-size: 1.1rem; line-height: 1.75; color: var(--ink); }
+    .story-photo-frame { border-radius: var(--rad); overflow: hidden; aspect-ratio: 4/3; border: 1px solid var(--line); box-shadow: 0 15px 35px rgba(0,0,0,0.06); }
+    .story-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+    @media (max-width: 880px) { .story-card-grid { grid-template-columns: 1fr; padding: 2rem; gap: 2rem; } }
+
+    /* Menu & Offerings */
+    .menu-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1.8rem; }
+    .menu-card { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--rad); padding: 1.8rem; transition: transform 0.2s, box-shadow 0.2s; }
+    .menu-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(0,0,0,0.06); }
+    .menu-card-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.6rem; }
+    .menu-item-title { font-size: 1.25rem; font-weight: 600; font-family: var(--disp); color: var(--ink); }
+    .menu-item-price-tag { font-weight: 700; color: var(--acc); font-size: 1.15rem; }
+    .menu-item-details { color: var(--mut); font-size: 0.95rem; line-height: 1.55; margin: 0; }
+
+    /* Gallery Grid */
+    .gallery-showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.5rem; }
+    .gallery-item { border-radius: var(--rad); overflow: hidden; aspect-ratio: 4/3; border: 1px solid var(--line); position: relative; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+    .gallery-item:hover img { transform: scale(1.06); }
+
+    /* Visit / Location Box */
+    .visit-hub { background: var(--bg2); border: 1px solid var(--line); border-radius: calc(var(--rad) * 1.5); padding: 4rem; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 4rem; align-items: center; }
+    .hours-list { width: 100%; border-collapse: collapse; margin: 1.8rem 0; }
+    .hours-list tr { border-bottom: 1px solid var(--line); }
+    .hours-list td { padding: 0.9rem 0; font-size: 1rem; color: var(--ink); }
+    .hours-list td:last-child { text-align: right; font-weight: 700; color: var(--ink); }
+    .map-frame { width: 100%; height: 350px; border-radius: var(--rad); overflow: hidden; border: 1px solid var(--line); }
+    .map-frame iframe { width: 100%; height: 100%; border: 0; }
+    @media (max-width: 880px) { .visit-hub { grid-template-columns: 1fr; padding: 2rem; gap: 2.5rem; } }
+
+    /* Order / Booking Banner */
+    .cta-hub { background: var(--ink); color: var(--bg); border-radius: calc(var(--rad) * 1.5); padding: 4.5rem 2rem; text-align: center; margin: 4rem auto; max-width: 1200px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+    .cta-hub h2 { font-size: clamp(2.4rem, 5vw, 3.8rem); margin: 0 0 1rem; color: var(--bg); }
+    .cta-hub p { color: var(--bg); opacity: 0.85; font-size: 1.25rem; max-width: 620px; margin: 0 auto 2.2rem; }
+
+    /* Mobile Quick Bar */
+    .m { display: none; }
+    @media (max-width: 768px) {
+        .m { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 99; background: var(--bg); border-top: 1px solid var(--line); padding: 0.8rem 1rem; gap: 0.8rem; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+        .m a { flex: 1; text-align: center; padding: 0.9rem; border-radius: var(--rad); font-weight: 700; text-decoration: none; font-size: 0.95rem; }
+        .m-call { background: var(--acc); color: var(--accink); }
+        .m-dir { background: var(--bg2); color: var(--ink); border: 1px solid var(--line); }
+    }
+    
+</style>
+<style>.concept-menu-disclaimer{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}</style><meta content="The Grove Kitchen &amp; Gardens is a farm-to-table establishment offered at the highest quality with our chef-crafted menu on a sprawling historic farm Explore this concept preview with a sample menu and essential business information." name="description"/><meta content="noindex,nofollow" name="robots"/><style id="site-factory-layout-guard">
+html,body{max-width:100%;overflow-x:hidden}
+img,iframe,video{max-width:100%}
+.hero,.bento-hero-left,.bento-hero-right,.bento-img-frame,.story-card-grid,.visit-hub,.menu-layout,.gallery-showcase,.map-frame{min-width:0;max-width:100%}
+.hero>*,.story-card-grid>*,.visit-hub>*,.bento-hero-right>*,.menu-layout>*,.gallery-showcase>*{min-width:0}
+@media(max-width:480px){.menu-layout,.gallery-showcase{grid-template-columns:minmax(0,1fr)!important}.menu-card{min-width:0}}
+@media(max-width:768px){.m:not(.quickbar-visible){display:none!important}.m.quickbar-visible{display:flex!important}}
+</style><style>.concept-menu-disclaimer,.menu-source-note{margin:1rem 0 1.5rem;padding:1rem 1.2rem;border:1px solid currentColor;border-radius:12px;font-size:.9rem;line-height:1.55;opacity:.86}#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:1rem!important;align-items:stretch}@media(max-width:600px){#menu .menu-grid,#menu .menu-layout,#menu .menu-cards{grid-template-columns:minmax(0,1fr)!important}}</style></head>
+<body class="hero-split theme-rest_13_alpine_fondue pillar-restaurant">
+<!-- Navigation -->
+<header id="h">
+<div class="nav-container">
+<a class="nav-brand" href="#top">
+<img alt="The Grove Kitchen &amp; Gardens" class="logo-contrast" src="img/logo.png" style="background:#171210;padding:6px 10px;border-radius:8px"/>
+<span>The Grove Kitchen &amp; Gardens</span>
+</a>
+<ul class="nav-menu">
+<li><a href="#about">About</a></li><li><a href="#menu">Menu</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#visit">Visit</a></li>
+</ul>
+<div style="display: flex; align-items: center; gap: 1rem;">
+<a class="nav-cta" href="tel:+19039390209">Call: (903) 939-0209</a>
+</div>
+</div>
+</header>
+<!-- Hero Section -->
+<section class="hero" id="top">
+<div class="rv">
+<div class="pillar-badge"><span>Restaurant · Tyler</span></div>
+<h1 class="hero-title">The Grove Kitchen &amp; Gardens</h1>
+<p class="hero-lead">The Grove Kitchen &amp; Gardens is a farm-to-table establishment offered at the highest quality with our chef-crafted menu on a sprawling historic farm</p>
+<div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+<a class="btn-main" href="#menu">See the menu</a>
+<a class="btn-alt" href="#visit">Hours &amp; Directions</a>
+</div>
+</div>
+<div class="hero-media-wrap rv">
+<img alt="The Grove Kitchen &amp; Gardens interior atmosphere" loading="eager" src="img/p0.jpg"/>
+</div>
+</section>
+<!-- Highlights Photo Strip -->
+<div class="strip"></div>
+<!-- Story Section -->
+<section class="rv" id="about">
+<div class="section-header">
+<span class="section-tag">Authentic Craft</span>
+<h2 class="section-title">The Philosophy Behind The Grove Kitchen &amp; Gardens</h2>
+<p class="section-intro">Honoring genuine ingredients, slow preparation, and neighborly warmth.</p>
+</div>
+<div class="story-card-grid">
+<div class="story-content"><p class="story-copy">The Grove Kitchen &amp; Gardens is a farm-to-table establishment offered at the highest quality with our chef-crafted menu on a sprawling historic farm in the heart of Tyler.</p><div class="facts"><div class="fact"><b>Find us</b><span>3500 Old Jacksonville Highway, Tyler, TX, 75701</span></div><div class="fact"><b>Call</b><span>(903) 939-0209</span></div><div class="fact"><b>Open</b><span>Tuesday 11 AM to 9 PM</span></div></div></div>
+<div class="story-photo-frame">
+</div>
+</div>
+</section>
+<!-- Menu Section -->
+<section class="rv" data-menu-provenance="illustrative" id="menu"><div class="concept-menu-disclaimer" role="note">Concept preview — these are illustrative menu ideas, not a confirmed current menu. Confirm actual offerings and prices with the business.</div>
+<div class="section-header">
+<span class="section-tag">Curated Offerings</span>
+<h2 class="section-title">Featured Menu &amp; Specialties</h2>
+<p class="section-intro">Explore the menu and discover the business's offerings.</p>
+</div>
+<div class="menu-container">
+<div class="menu-groups"><section class="menu-group"><h3 class="menu-group-title">Starters</h3><div class="menu-layout"><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Roasted Tomato Soup</span></div></article><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Crispy Calamari</span></div></article><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Seasonal Garden Salad</span></div></article></div></section><section class="menu-group"><h3 class="menu-group-title">Mains</h3><div class="menu-layout"><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Herb-Roasted Chicken</span></div></article><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Pan-Seared Salmon</span></div></article><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Wild Mushroom Pasta</span></div></article><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Grilled Vegetable Plate</span></div></article></div></section><section class="menu-group"><h3 class="menu-group-title">Desserts &amp; Drinks</h3><div class="menu-layout"><article class="menu-card" data-menu-item-provenance="illustrative"><div class="menu-card-top"><span class="menu-item-title">Chocolate Tart</span></div></article></div></section></div><p><a class="btn-main" href="https://www.thegrovetyler.com/menus" rel="noopener" target="_blank">View the full menu</a></p>
+</div>
+</section>
+<!-- Gallery Section -->
+<section class="rv" id="gallery">
+<div class="section-header">
+<span class="section-tag">Ambiance</span>
+<h2 class="section-title">A Look Inside</h2>
+<p class="section-intro">A glimpse into our kitchen, dining room, and daily creations.</p>
+</div>
+<div class="gallery-container">
+<div class="gallery-showcase"><div class="gallery-item"><img alt="The Grove Kitchen &amp; Gardens gallery image" loading="lazy" src="img/p2.jpg"/></div><div class="gallery-item"><img alt="The Grove Kitchen &amp; Gardens gallery image" loading="lazy" src="img/p3.jpg"/></div><div class="gallery-item"><img alt="The Grove Kitchen &amp; Gardens gallery image" loading="lazy" src="img/p4.jpg"/></div><div class="gallery-item"><img alt="The Grove Kitchen &amp; Gardens gallery image" loading="lazy" src="img/p5.jpg"/></div></div>
+</div>
+</section>
+<!-- Visit / Hours Section -->
+<section class="rv" id="visit">
+<div class="section-header">
+<span class="section-tag">Join Us</span>
+<h2 class="section-title">Hours &amp; Location</h2>
+<p class="section-intro">Contact the business to confirm current availability.</p>
+</div>
+<div class="visit-hub">
+<div>
+<h3 style="font-size: 1.6rem; margin-bottom: 0.5rem; font-family: var(--disp);">Service Hours</h3>
+<div class="visit-hours-content"><p class="visit-address">3500 Old Jacksonville Highway, Tyler, TX, 75701</p><table class="hours-list"><tbody><tr><td>Tuesday</td><td>11 AM to 9 PM</td></tr><tr><td>Wednesday</td><td>11 AM to 9 PM</td></tr><tr><td>Thursday</td><td>11 AM to 9 PM</td></tr><tr><td>Friday</td><td>11 AM to 10 PM</td></tr><tr><td>Saturday</td><td>10 AM to 10 PM</td></tr><tr><td>Sunday</td><td>10 AM to 9 PM</td></tr></tbody></table></div>
+<div style="margin-top: 2.2rem;">
+<a class="btn-main" href="https://www.google.com/maps/search/?api=1&amp;query=3500%20Old%20Jacksonville%20Highway%2C%20Tyler%2C%20TX%2C%2075701" rel="noopener" target="_blank">Get Directions on Maps</a>
+</div>
+</div>
+<div class="map-frame">
+<iframe loading="lazy" src="https://maps.google.com/maps?q=The Grove Kitchen &amp; Gardens&amp;output=embed"></iframe>
+</div>
+</div>
+</section>
+<!-- Online Order / Reservation Banner -->
+<div class="rv">
+</div>
+<!-- Footer -->
+<footer style="border-top: 1px solid var(--line); padding: 4.5rem 2rem 5.5rem; background: var(--bg2); margin-top: 4rem;">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2rem;">
+<div>
+<div style="font-size: 1.5rem; font-weight: 700; font-family: var(--disp); margin-bottom: 0.5rem;">The Grove Kitchen &amp; Gardens</div>
+<p style="color: var(--mut); font-size: 0.95rem;">© 2026 The Grove Kitchen &amp; Gardens. All rights reserved.</p>
+</div>
+<div class="social-links">
+<a href="https://www.instagram.com/thegrovetyler/" rel="noopener" target="_blank">Instagram</a><a href="https://www.facebook.com/TheGroveTyler/" rel="noopener" target="_blank">Facebook</a>
+</div>
+</div>
+</footer>
+<!-- Mobile Quick Bar -->
+<div class="m">
+<a class="m-call" href="tel:+19039390209">Call (903) 939-0209</a>
+<a class="m-dir" href="https://www.google.com/maps/search/?api=1&amp;query=3500%20Old%20Jacksonville%20Highway%2C%20Tyler%2C%20TX%2C%2075701" rel="noopener" target="_blank">Directions</a>
+</div>
+<script>
+const h = document.getElementById('h');
+window.addEventListener('scroll', () => {
+    if (window.scrollY > 40) h.classList.add('on');
+    else h.classList.remove('on');
+});
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) {
+            e.target.classList.add('on');
+            observer.unobserve(e.target);
+        }
+    });
+}, { threshold: 0.1 });
+document.querySelectorAll('.rv').forEach(el => observer.observe(el));
+</script>
+<script>(function(){var bar=document.querySelector('.m'),hero=document.querySelector('.hero');if(!bar||!hero||!window.IntersectionObserver)return;var observer=new IntersectionObserver(function(entries){bar.classList.toggle('quickbar-visible',!entries[0].isIntersecting);},{threshold:0});observer.observe(hero);})();</script></body>
+</html>
