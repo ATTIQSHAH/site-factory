@@ -113,6 +113,14 @@ jobs:
             --commit-hash "$GITHUB_SHA" \
             --commit-message "Deploy QA-approved Site Factory websites"
 
+      - name: Set up Python for live verification
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install live verification dependencies
+        run: python -m pip install requests beautifulsoup4
+
       - name: Verify only quality-approved live websites
         env:
           BASE_URL: ${{ vars.BASE_URL }}
@@ -121,9 +129,7 @@ jobs:
           DEPLOY_CHECK_RETRIES: "30"
           DEPLOY_CHECK_INTERVAL: "10"
           DEPLOY_CHECK_WORKERS: "12"
-        run: |
-          python -m pip install -r requirements.txt
-          python check_live.py
+        run: python check_live.py
 
       - name: Upload deployment results
         if: always()
