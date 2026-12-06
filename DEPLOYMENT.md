@@ -77,6 +77,19 @@ Column names are case-sensitive. Rows without a Website are ignored. Keep websit
 7. The workflow polls every public preview URL and runs live content-quality checks.
 8. Download the `site-factory-batch-results` artifact for the master results CSV, live links, per-business status, verified/illustrative menu counts, extracted prices, and QA evidence.
 
+## Deploy already-approved sites without rebuilding
+
+If the normal batch workflow generated and quality-reviewed websites successfully but the Cloudflare upload failed, do not rerun the CSV generator just to retry deployment. The run saves passed websites and their review statuses to `main`.
+
+After correcting the Cloudflare token, use **GitHub → Actions → Site Factory deploy approved websites → Run workflow**. This separate workflow:
+
+1. Reads `results/websites_tab.csv` and selects only rows marked `review_status=passed`.
+2. Copies only those approved website folders into a clean deployment directory.
+3. Deploys that directory to the existing Cloudflare Pages Direct Upload project.
+4. Verifies only the approved websites' public URLs.
+
+It does not rebuild websites, call AI providers, or publish leads that failed or have not passed review.
+
 ## Menu and content integrity
 
 The generator attempts menu extraction from the business homepage, linked menu/order pages, JSON-LD product data, rendered Square Online storefronts, and text-based PDF menus. It retains source-derived prices when the extraction is consistent and suppresses suspicious repeated prices.
