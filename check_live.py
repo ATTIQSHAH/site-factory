@@ -28,9 +28,10 @@ def select_verification_rows(rows, approved_only=False):
 
 def check_once(row):
     """Request one public site once; a 200 response is then content-quality checked."""
-    url = (row.get("site_url") or "").strip()
-    if not url and BASE_URL and row.get("site_path"):
-        url = BASE_URL + "/" + row["site_path"].strip("/")
+    site_path = (row.get("site_path") or "").strip("/")
+    # BASE_URL is authoritative after a hosting migration. Older result rows may
+    # still contain the previous Direct Upload hostname in site_url.
+    url = (BASE_URL + "/" + site_path) if BASE_URL and site_path else (row.get("site_url") or "").strip()
     if not url:
         return row, "not_live_yet", None, "", "Missing BASE_URL or site_url"
     try:
