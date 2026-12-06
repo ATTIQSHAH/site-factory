@@ -42,6 +42,63 @@ jobs:
           print("Cloudflare deployment settings are present.")
           PY
 
+      - name: Test the exact GitHub token against Cloudflare Pages API
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["CLOUDFLARE_API_TOKEN"].strip()
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()
+          project = os.environ["PROJECT_NAME"].strip()
+          if not token or not account or not project:
+              raise SystemExit("The Cloudflare token, account ID, or project name is missing.")
+
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+          def get_json(label, url):
+              request = urllib.request.Request(url, headers=headers, method="GET")
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      status = response.status
+                      body = response.read().decode("utf-8", "replace")
+              except urllib.error.HTTPError as exc:
+                  status = exc.code
+                  body = exc.read().decode("utf-8", "replace")
+              except Exception as exc:
+                  raise SystemExit(f"{label}: request failed ({type(exc).__name__}: {exc})")
+              try:
+                  data = json.loads(body)
+              except json.JSONDecodeError:
+                  data = {}
+              print(f"{label}: HTTP {status}; success={data.get('success')}")
+              for error in (data.get("errors") or [])[:5]:
+                  print(f"  Cloudflare error {error.get('code')}: {error.get('message')}")
+              return status, data
+
+          base = "https://api.cloudflare.com/client/v4"
+          status, verify = get_json("Token verification", f"{base}/user/tokens/verify")
+          if status != 200 or not verify.get("success") or (verify.get("result") or {}).get("status") != "active":
+              raise SystemExit("The token stored in GitHub is not active. Replace CLOUDFLARE_PAGES_API_TOKEN with the active Cloudflare token.")
+
+          status, pages = get_json(
+              "Pages project access",
+              f"{base}/accounts/{account}/pages/projects/{project}",
+          )
+          if status != 200 or not pages.get("success"):
+              raise SystemExit(
+                  "GitHub's token is valid, but Cloudflare rejected access to this Pages project. "
+                  "Check the token policy scope and confirm the project belongs to this account."
+              )
+          print("Cloudflare token and Pages project access verified.")
+          PY
+
       - name: Prepare a clean deployment folder from quality-approved leads only
         run: |
           python - <<'PY'
@@ -107,11 +164,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
         run: |
-          npx --yes wrangler@4 pages deploy deploy-sites \
-            --project-name "$PROJECT_NAME" \
-            --branch main \
-            --commit-hash "$GITHUB_SHA" \
-            --commit-message "Deploy QA-approved Site Factory websites"
+          for attempt in 1 2 3; do
+            echo "Cloudflare Pages deployment attempt $attempt/3"
+            if npx --yes wrangler@4 pages deploy deploy-sites \
+              --project-name "$PROJECT_NAME" \
+              --branch main \
+              --commit-hash "$GITHUB_SHA" \
+              --commit-message "Deploy QA-approved Site Factory websites"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Deployment attempt failed; retrying in 5 seconds."
+              sleep 5
+            fi
+          done
+          echo "Cloudflare deployment failed after 3 attempts."
+          exit 1
 
       - name: Set up Python for live verification
         uses: actions/setup-python@v5
