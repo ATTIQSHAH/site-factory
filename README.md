@@ -4,13 +4,14 @@ Generate temporary, personalized restaurant and coffee-shop pitch websites from 
 
 ## Quick start
 
-1. Complete the one-time Cloudflare and GitHub Actions setup in [DEPLOYMENT.md](DEPLOYMENT.md).
+1. Complete the one-time Cloudflare Git integration and GitHub setup in [DEPLOYMENT.md](DEPLOYMENT.md).
 2. Add your lead CSV to the repository, usually at `leads/input.csv`.
 3. Include a `Website` column. Add `Name`, `Phone`, `Email`, `Instagram`, and `Facebook` when available.
 4. Commit the CSV to `main`.
 5. Open **GitHub → Actions → Site Factory CSV batch build and deploy → Run workflow**.
 6. Choose your CSV path and a batch size of **10** or **20**.
-7. Download the `site-factory-batch-results` artifact to get each published preview URL and QA result.
+7. The workflow reviews each generated site, commits only quality-approved site folders to the `pages-output/` build directory, and Cloudflare deploys them automatically from the connected `main` branch.
+8. Download the `site-factory-batch-results` artifact to get each published preview URL and QA result.
 
 Example CSV:
 
@@ -33,14 +34,14 @@ These are sales previews, not production replacements. Confirm current menu and 
 
 ## Hosting and cost
 
-One Cloudflare Pages **Direct Upload** project serves all generated websites. Each prospect gets a path such as `https://<project>.pages.dev/sample-coffee-house/`. A batch is deployed as one site collection; it does not create a separate Pages project for every prospect.
+One Cloudflare Pages **Git-integrated** project serves all quality-approved generated websites. Each prospect gets a path such as `https://<project>.pages.dev/sample-coffee-house/`. The generator keeps working files in `sites/`, then assembles `pages-output/` using only websites whose review status is `passed`. Cloudflare automatically deploys that directory when the workflow commits to `main`.
 
 The normal batch route uses handcrafted templates with AI design disabled by default. Optional AI providers are constrained to free model routes. No Gmail outreach is sent automatically.
 
 ## Setup and operating notes
 
-- [Deployment guide](DEPLOYMENT.md) — Cloudflare Direct Upload, required GitHub secrets/variables, CSV format and batch instructions.
+- [Deployment guide](DEPLOYMENT.md) — Git-integrated Cloudflare Pages setup, required GitHub variable, CSV format and batch instructions.
 - [Production readiness policy](PRODUCTION_READINESS.md) — content integrity, quality gate and release rules.
 - [AI providers and cost controls](AI_PROVIDERS.md) — optional provider setup and model restrictions.
 
-The batch workflow requires the Pages API token, Cloudflare account ID, Pages project name and public `BASE_URL` documented in the deployment guide. A Pexels key is optional; first-party business photos are preferred.
+Pages publishing no longer uses a Cloudflare Pages API token or Wrangler. The GitHub App connection between Cloudflare and the repository performs deployment automatically.

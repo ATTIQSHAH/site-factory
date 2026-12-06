@@ -47,32 +47,21 @@ jobs:
           pip install -r requirements.txt
           playwright install --with-deps chromium
 
-      - name: Validate CSV, batch size and Cloudflare Pages URL
+      - name: Validate CSV, batch size and Git-integrated Pages URL
         env:
           CSV_PATH: ${{ inputs.csv_path }}
           BATCH_SIZE: ${{ inputs.batch_size }}
           BASE_URL: ${{ vars.BASE_URL }}
-          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           python - <<'PY'
-          import csv, os, sys
+          import csv, os
           path = os.environ["CSV_PATH"]
           limit = int(os.environ["BATCH_SIZE"])
           base = os.environ.get("BASE_URL", "").strip().rstrip("/")
           if limit not in (10, 20):
               raise SystemExit("Batch size must be 10 or 20.")
-          project = os.environ.get("PROJECT_NAME", "").strip()
-          account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
-          pages_token = os.environ.get("CLOUDFLARE_PAGES_API_TOKEN", "").strip()
-          if not base.startswith("https://"):
-              raise SystemExit("Set the GitHub Actions variable BASE_URL to the Pages public URL, e.g. https://site-factory.pages.dev.")
-          if not project:
-              raise SystemExit("Set the GitHub Actions variable CLOUDFLARE_PAGES_PROJECT_NAME to the Direct Upload Pages project name.")
-          if not account or not pages_token:
-              raise SystemExit("Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_PAGES_API_TOKEN. The API token needs Account > Cloudflare Pages > Edit.")
+          if not base.startswith("https://") or not base.endswith(".pages.dev"):
+              raise SystemExit("Set BASE_URL to the new Git-integrated Pages origin, e.g. https://attiq-site-factory-git.pages.dev.")
           # Pexels fallback is optional. First-party business photos remain preferred.
           # Pexels has paused issuing new API keys, so missing keys must not block builds.
           if not os.path.isfile(path):
@@ -87,7 +76,7 @@ jobs:
           if not valid:
               raise SystemExit("CSV has no rows with a Website value.")
           print(f"Validated {len(valid)} leads. This run will create at most {limit} new websites.")
-          print(f"Deploy base URL: {base}")
+          print(f"Git-integrated Pages base URL: {base}")
           PY
 
       - name: Generate up to the requested number of websites
@@ -124,11 +113,14 @@ jobs:
           VISUAL_REVIEW_ENABLED: "0"
         run: python review_batch.py
 
+      - name: Build a clean Pages directory from approved websites only
+        run: python prepare_pages_output.py
+
       - name: Validate Cloudflare Pages file-count and asset-size limits
         run: |
           python - <<'PY'
           from pathlib import Path
-          root = Path("sites")
+          root = Path("pages-output")
           files = [path for path in root.rglob("*") if path.is_file()]
           if len(files) > 20000:
               raise SystemExit(f"Cloudflare Pages Free supports up to 20,000 files; found {len(files)}")
@@ -143,25 +135,13 @@ jobs:
         run: |
           git config user.name "site-factory"
           git config user.email "bot@users.noreply.github.com"
-          git add sites results
+          git add sites pages-output results
           if git diff --cached --quiet; then
             echo "No generated files changed; nothing to publish."
           else
             git commit -m "Site Factory: generate and quality-check batch"
             git push origin HEAD:main
           fi
-
-      - name: Deploy the complete site collection to Cloudflare Pages (Direct Upload)
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
-        run: |
-          npx --yes wrangler@4 pages deploy sites \
-            --project-name "$PROJECT_NAME" \
-            --branch main \
-            --commit-hash "$GITHUB_SHA" \
-            --commit-message "Site Factory batch $GITHUB_RUN_NUMBER"
 
       - name: Verify deployed live URLs and page quality
         env:
@@ -170,6 +150,7 @@ jobs:
           DEPLOY_CHECK_RETRIES: "45"
           DEPLOY_CHECK_INTERVAL: "20"
           DEPLOY_CHECK_WORKERS: "12"
+          VERIFY_APPROVED_ONLY: "1"
         run: python check_live.py
 
       - name: Upload website results and QA evidence

@@ -2,53 +2,42 @@
 
 ## Hosting architecture
 
-Use **one Cloudflare Pages Direct Upload project** for the whole Site Factory output. Every business has its own static folder under `sites/`, so its preview URL is:
+Use **one Cloudflare Pages Git-integrated project** for the Site Factory output. The project connects to this GitHub repository and deploys the `pages-output/` directory from the `main` branch.
+
+Each approved business has its own folder under `pages-output/`, so its preview URL is:
 
 `https://<project-name>.pages.dev/<business-slug>/`
 
-The workflow deploys the complete `sites/` directory with Wrangler after each batch. Existing site folders remain in the repository, so each deployment includes earlier demos as well as the new 10 or 20 websites. This is one Pages project and one deployment per batch, not one project or deployment per prospect.
+The generator still keeps its working files under `sites/`. After the mobile/desktop quality review, `prepare_pages_output.py` rebuilds `pages-output/` from only rows marked `review_status=passed` in `results/websites_tab.csv`. Failed, pending, and unreviewed prospects are excluded. The workflow commits `pages-output/` to `main`; Cloudflare's Git integration automatically deploys that commit. No Pages API token, Wrangler deployment, or per-business Pages project is needed.
 
-The workflow uses Direct Upload rather than relying on a Cloudflare Git build. Cloudflare documents Wrangler's command as `wrangler pages deploy <DIRECTORY> --project-name=<PROJECT_NAME>`. See:
-- https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
-- https://developers.cloudflare.com/workers/wrangler/commands/pages/
-
-**Important:** Create a Direct Upload Pages project, not a Git-integrated Pages project. Cloudflare states that the two project types cannot be switched after creation. If you already have a Git-integrated project, create a separate Direct Upload project for Site Factory rather than trying to convert it. See:
+Cloudflare documents that Git integration automatically deploys on pushes to the connected production branch, and that a build command can be left blank when there is no build step. See:
 - https://developers.cloudflare.com/pages/configuration/git-integration/
+- https://developers.cloudflare.com/pages/get-started/git-integration/
+- https://developers.cloudflare.com/pages/configuration/build-configuration/
+
+**Important:** The existing `attiq-site-factory-2026` project was created as Direct Upload. Cloudflare does not let a Direct Upload project be converted to Git integration. Create a **new** Pages project connected to GitHub; keep the old project until the new project is confirmed working. See:
 - https://developers.cloudflare.com/pages/get-started/direct-upload/
+- https://developers.cloudflare.com/pages/configuration/git-integration/
 
 ## One-time Cloudflare setup
 
-1. In Cloudflare, create a Pages project for Site Factory using **Direct Upload**. You can create it in the dashboard, or with Wrangler:
-   ```bash
-   npx wrangler pages project create site-factory --production-branch main
-   ```
-   Replace `site-factory` with the project name you choose.
-2. Create a Cloudflare API token with **Account → Cloudflare Pages → Edit** permission. This is for Pages deployment; it is separate from any Workers AI token.
-3. In GitHub, open **Settings → Secrets and variables → Actions → Secrets** and add:
-   - `CLOUDFLARE_PAGES_API_TOKEN`: the Pages deployment API token.
-   - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
-   - No Pexels key is required. Pexels has paused issuing new API keys; first-party photos from each business website are still used when available. Without an existing Pexels key, stock-photo fallback is simply skipped.
-4. Open **Settings → Secrets and variables → Actions → Variables** and add:
-   - `CLOUDFLARE_PAGES_PROJECT_NAME`: the exact Direct Upload Pages project name.
-   - `BASE_URL`: the public project origin, for example `https://site-factory.pages.dev` (no trailing slash).
-5. Keep the Pages project's production branch set to `main`.
+1. In Cloudflare, open **Workers & Pages → Create application → Pages → Connect to Git**.
+2. Connect GitHub and authorize Cloudflare's **Workers and Pages** GitHub App to access the `ATTIQSHAH/site-factory` repository. Grant repository access to this repository only.
+3. Select `ATTIQSHAH/site-factory` and begin setup. Use a new project name such as `attiq-site-factory-git` (the old Direct Upload project name is not reused).
+4. Configure the build:
+   - **Production branch:** `main`
+   - **Framework preset:** None / no framework
+   - **Build command:** leave blank
+   - **Build output directory:** `pages-output`
+   - **Root directory:** leave blank (repository root)
+5. Save and deploy. The repository contains a prebuilt `pages-output/` directory with the current approved previews, so the first Git-integrated deployment has content to publish.
+6. Copy the exact new `*.pages.dev` origin Cloudflare assigns. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and update:
+   - `BASE_URL`: the new Git-integrated Pages origin, e.g. `https://attiq-site-factory-git.pages.dev` (no trailing slash).
 
-You do not need Cloudflare Git integration or a Git-connected Pages build for this workflow. The workflow uses the Pages API token and Wrangler to upload static assets directly.
+No Cloudflare Pages API token, Pages project-name variable, or Pexels key is needed for publishing. The separate `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` are only used if you choose to use optional Cloudflare Workers AI for AI design/review; they are not part of Pages deployment.
 
-Cloudflare's Pages documentation lists plan-specific build/file/asset limits. The batch workflow also validates the current output against the 20,000-file and 25 MiB-per-asset limits before deployment. See:
+Cloudflare Pages limits are validated before the publish directory is committed. See:
 - https://developers.cloudflare.com/pages/platform/limits/
-- https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
-
-## Optional AI secrets
-
-AI design is disabled by default in batch mode; handcrafted templates are the normal low-cost path. Add these only when you intend to use them:
-
-- `GEMINI_API_KEY`: optional Gemini Free Tier design access.
-- `OPENROUTER_API_KEY`: optional; the provider router allows only explicitly free model IDs.
-- `CLOUDFLARE_AI_API_TOKEN`: optional Workers AI token for the approved free models. This is separate from `CLOUDFLARE_PAGES_API_TOKEN`.
-- `CLOUDFLARE_ACCOUNT_ID`: shared account ID for both Cloudflare Pages and optional Workers AI.
-
-Never commit or paste API keys into source files.
 
 ## CSV format
 
@@ -73,22 +62,12 @@ Column names are case-sensitive. Rows without a Website are ignored. Keep websit
 3. Select **Run workflow**.
 4. Set the CSV path and choose either **10** or **20**.
 5. The workflow generates the websites, checks the HTML, reviews every site at mobile and desktop widths, and validates Pages file/asset limits.
-6. It persists the generated site folders and batch results to the repository, then uses Wrangler Direct Upload to publish the complete `sites/` directory to the same Pages project.
-7. The workflow polls every public preview URL and runs live content-quality checks.
-8. Download the `site-factory-batch-results` artifact for the master results CSV, live links, per-business status, verified/illustrative menu counts, extracted prices, and QA evidence.
+6. It creates `pages-output/` from only the quality-approved website folders, then commits the output and results to `main`.
+7. Cloudflare detects the new commit and automatically builds/deploys `pages-output/`.
+8. The workflow polls approved preview URLs on the new `BASE_URL` and performs live content-quality checks.
+9. Download the `site-factory-batch-results` artifact for the master results CSV, live links, per-business status, verified/illustrative menu counts, extracted prices, and QA evidence.
 
-## Deploy already-approved sites without rebuilding
-
-If the normal batch workflow generated and quality-reviewed websites successfully but the Cloudflare upload failed, do not rerun the CSV generator just to retry deployment. The run saves passed websites and their review statuses to `main`.
-
-After correcting the Cloudflare token, use **GitHub → Actions → Site Factory deploy approved websites → Run workflow**. This separate workflow:
-
-1. Reads `results/websites_tab.csv` and selects only rows marked `review_status=passed`.
-2. Copies only those approved website folders into a clean deployment directory.
-3. Deploys that directory to the existing Cloudflare Pages Direct Upload project.
-4. Verifies only the approved websites' public URLs.
-
-It does not rebuild websites, call AI providers, or publish leads that failed or have not passed review.
+The first Git-integrated deployment may take a few minutes. Subsequent batch pushes trigger new deployments automatically.
 
 ## Menu and content integrity
 
@@ -104,8 +83,9 @@ Every generated site includes `noindex,nofollow` so sales previews are not inten
 
 ## Cost controls
 
-- One Pages project serves all businesses, with one deployment per batch.
+- One Git-integrated Pages project serves all approved businesses.
 - Handcrafted niche templates are the default; `AI_DESIGN` defaults to `0`.
 - Per-image AI labelling and stock-video requests are disabled by default.
 - Browser checks run for every generated website. AI visual critique is optional and disabled in normal batches.
 - OpenRouter routing rejects paid model IDs; the workflow does not enable metered Groq or purchase AI credits.
+- Git-integrated Pages deployment removes the separate Wrangler Pages API-token requirement.
