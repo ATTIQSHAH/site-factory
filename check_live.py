@@ -58,8 +58,18 @@ def main():
     if not rows:
         raise SystemExit("Results file contains no leads")
 
+    approved_only = os.getenv("VERIFY_APPROVED_ONLY", "0").strip().lower() in {"1", "true", "yes"}
+    verification_rows = (
+        [row for row in rows
+         if row.get("review_status", "").strip().lower() == "passed" and row.get("site_path")]
+        if approved_only else rows
+    )
+    if not verification_rows:
+        scope = "quality-approved sites" if approved_only else "leads"
+        raise SystemExit(f"Results file contains no {scope} to verify")
+
     pending = [
-        row for row in rows
+        row for row in verification_rows
         if not (row.get("live_status") == "live" and row.get("quality_score"))
     ]
     for attempt in range(1, RETRIES + 1):
@@ -101,16 +111,18 @@ def main():
     ))
     directory = RES.parent
     write_csv(RES, rows, columns)
-    live = [row for row in rows if row.get("live_status") == "live"]
-    needs_review = [row for row in rows if row.get("live_status") == "needs_review"]
-    not_live = [row for row in rows if row.get("live_status") != "live" and row.get("live_status") != "needs_review"]
+    # In approved-only deployment mode, unreviewed/failed rows remain in the master
+    # CSV but must not be counted as live-deployment failures.
+    live = [row for row in verification_rows if row.get("live_status") == "live"]
+    needs_review = [row for row in verification_rows if row.get("live_status") == "needs_review"]
+    not_live = [row for row in verification_rows if row.get("live_status") != "live" and row.get("live_status") != "needs_review"]
     write_csv(directory / "live_leads.csv", live, columns)
     write_csv(directory / "needs_review.csv", needs_review, columns)
     write_csv(directory / "not_live_leads.csv", not_live, columns)
 
     batches = sorted({row.get("batch") or "1" for row in rows}, key=lambda value: int(value))
     for batch in batches:
-        batch_rows = [row for row in rows if (row.get("batch") or "1") == batch]
+        batch_rows = [row for row in verification_rows if (row.get("batch") or "1") == batch]
         write_csv(directory / f"batch_{batch}_live.csv", [row for row in batch_rows if row.get("live_status") == "live"], columns)
 
     print(f"Deployment report: {len(live)} live, {len(needs_review)} need review, {len(not_live)} not live")
