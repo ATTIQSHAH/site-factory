@@ -1,6 +1,7 @@
 """Review each generated demo; publish only the sites that pass the quality gate."""
 import csv
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
