@@ -16,6 +16,16 @@ INTERVAL = max(2, int(os.getenv("DEPLOY_CHECK_INTERVAL", "20")))
 MAX_WORKERS = max(1, min(20, int(os.getenv("DEPLOY_CHECK_WORKERS", "12"))))
 
 
+def select_verification_rows(rows, approved_only=False):
+    """Limit deployment-only checks to sites that passed the offline quality gate."""
+    if not approved_only:
+        return list(rows)
+    return [
+        row for row in rows
+        if row.get("review_status", "").strip().lower() == "passed" and row.get("site_path")
+    ]
+
+
 def check_once(row):
     """Request one public site once; a 200 response is then content-quality checked."""
     url = (row.get("site_url") or "").strip()
@@ -59,11 +69,7 @@ def main():
         raise SystemExit("Results file contains no leads")
 
     approved_only = os.getenv("VERIFY_APPROVED_ONLY", "0").strip().lower() in {"1", "true", "yes"}
-    verification_rows = (
-        [row for row in rows
-         if row.get("review_status", "").strip().lower() == "passed" and row.get("site_path")]
-        if approved_only else rows
-    )
+    verification_rows = select_verification_rows(rows, approved_only)
     if not verification_rows:
         scope = "quality-approved sites" if approved_only else "leads"
         raise SystemExit(f"Results file contains no {scope} to verify")
